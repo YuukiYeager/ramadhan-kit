@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ramadhan Kit — Pendamping Ibadah Harian</title>
+  <meta name="theme-color" content="#14532D" />
+  <link rel="manifest" href="manifest.json" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314532D'/%3E%3Cpath d='M42 36a14 14 0 1 1-15-20 11 11 0 0 0 15 20z' fill='%23FBBF24'/%3E%3C/svg%3E"
+  />
+  <meta
+    name="description"
+    content="Pendamping ibadah Ramadhan ringan, tenang, dan mobile-first dengan jadwal salat live, countdown berbuka/imsak, micro-habits sesuai waktu, dan tracker Khatam Al-Qur'an."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Ramadhan Kit</h1>
+          <p class="brand-subtitle" id="gregorianDate">—</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="mode-pill-btn"
+          id="lastTenToggleBtn"
+          aria-pressed="false"
+          title="Aktifkan Mode 10 Malam Terakhir"
+        >
+          <span class="mode-pill-dot" aria-hidden="true"></span>
+          <span>10 Malam</span>
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="muteToggleBtn"
+          aria-label="Bisukan suara"
+          aria-pressed="false"
+          title="Suara"
+        >
+          <svg class="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="openLocationBtn"
+          aria-label="Ubah lokasi kota"
+          title="Ubah lokasi"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="themeToggleBtn"
+          aria-label="Ganti tema siang atau malam"
+          title="Ganti tema"
+        >
+          <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Three-Tab Navigation (Bottom on mobile, Top on desktop) -->
+    <nav class="tab-nav" role="tablist" aria-label="Navigasi utama">
+      <button type="button" class="tab-btn is-active" role="tab" data-tab="hari-ini" aria-selected="true" aria-controls="tab-hari-ini">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+        </svg>
+        <span>Hari Ini</span>
+      </button>
+
+      <button type="button" class="tab-btn" role="tab" data-tab="dzikir" aria-selected="false" aria-controls="tab-dzikir">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a9 9 0 1 0 9 9"></path>
+          <path d="M12 7v5l3 2"></path>
+          <circle cx="19" cy="5" r="2"></circle>
+        </svg>
+        <span>Dzikir & Tasbih</span>
+      </button>
+
+      <button type="button" class="tab-btn" role="tab" data-tab="peta" aria-selected="false" aria-controls="tab-peta">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+        <span>Peta 30 Hari</span>
+      </button>
+    </nav>
+
+    <main class="app-main">
+      <!-- Mode 10 Malam Terakhir Banner -->
+      <section class="card last-ten-banner" id="lastTenBanner" hidden aria-label="Sorotan 10 Malam Terakhir">
+        <div class="last-ten-header">
+          <div>
+            <p class="section-eyebrow">Mode Khusus Aktif</p>
+            <h2 class="last-ten-title">10 Malam Terakhir · Lailatul Qadar</h2>
+          </div>
+          <p class="arabic-inline" lang="ar" dir="rtl">لَيْلَةُ الْقَدْرِ</p>
+        </div>
+        <div class="last-ten-grid" id="lastTenGrid">
+          <!-- Rendered by app.js -->
+        </div>
+      </section>
+
+      <!-- Live Prayer Countdown Hero -->
+      <section class="hero-card" aria-label="Hitung mundur waktu ibadah">
+        <div class="hero-top">
+          <button type="button" class="location-chip" id="locationChip">
+            <span id="locationLabel">Jakarta, Indonesia</span>
+          </button>
+          <span class="hijri-badge" id="hijriDate">—</span>
+        </div>
+
+        <div class="countdown-block">
+          <p class="countdown-eyebrow" id="countdownSubtitle">Menuju waktu berbuka</p>
+          <div class="countdown-row">
+            <span class="countdown-timer" id="countdownTimer" aria-live="off">--:--:--</span>
+          </div>
+          <p class="countdown-target" id="countdownTarget">
+            <strong id="targetName">Maghrib</strong> pukul <span id="targetTime">--:--</span>
+          </p>
+        </div>
+
+        <!-- Compact 5-Prayer Pill Bar -->
+        <div class="prayer-pills" id="prayerPills" role="list" aria-label="Jadwal salat 5 waktu">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <p class="status-note" id="apiStatusNote" hidden></p>
+      </section>
+
+      <!-- TAB 1: Hari Ini -->
+      <div class="tab-panel is-active" id="tab-hari-ini" role="tabpanel">
+        <!-- Time-Anchored Worship Cockpit -->
+        <section class="card cockpit-card" aria-labelledby="cockpitHeading">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Ritme Ibadah</p>
+            <h2 class="section-title" id="cockpitHeading">Worship Cockpit</h2>
+          </div>
+          <span class="completion-pill" id="overallProgressPill">0 / 0</span>
+        </div>
+
+        <!-- Horizontal Phase Pills -->
+        <div class="phase-pills" id="phasePills" role="tablist" aria-label="Pilih fase waktu ibadah">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <!-- Active Phase Content -->
+        <div class="phase-panel" id="phasePanel" role="tabpanel">
+          <div class="phase-meta">
+            <div>
+              <h3 class="phase-title" id="phaseTitle">—</h3>
+              <p class="phase-time" id="phaseTime">—</p>
+            </div>
+            <p class="arabic-cue" id="phaseArabic" lang="ar" dir="rtl">—</p>
+          </div>
+          <p class="phase-subtitle" id="phaseSubtitle">—</p>
+
+          <ul class="habit-list" id="habitList">
+            <!-- Rendered by app.js -->
+          </ul>
+        </div>
+      </section>
+
+      <!-- Khatam Al-Qur'an Micro-Tracker -->
+      <section class="card quran-card" aria-labelledby="quranHeading">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Khatam Al-Qur’an</p>
+            <h2 class="section-title" id="quranHeading">Tracker Tilawah Harian</h2>
+          </div>
+          <p class="arabic-inline" lang="ar" dir="rtl">اقْرَأْ</p>
+        </div>
+
+        <!-- Target Selector -->
+        <div class="target-selector" id="targetSelector" role="group" aria-label="Pilih target Khatam">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <div class="custom-target-row" id="customTargetRow" hidden>
+          <label for="customPagesInput" class="custom-target-label">Target halaman / hari</label>
+          <div class="custom-target-control">
+            <input
+              type="number"
+              id="customPagesInput"
+              min="1"
+              max="604"
+              inputmode="numeric"
+              value="10"
+            />
+            <button type="button" class="btn-secondary btn-compact" id="saveCustomTargetBtn">
+              Simpan
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress Display -->
+        <div class="quran-stats">
+          <div class="quran-count">
+            <span class="quran-pages-read" id="quranPagesRead">0</span>
+            <span class="quran-pages-total">/ <span id="quranPagesTarget">20</span> hal hari ini</span>
+          </div>
+          <span class="quran-percent" id="quranPercent">0%</span>
+        </div>
+
+        <div
+          class="progress-track"
+          role="progressbar"
+          id="quranProgressBarWrap"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div class="progress-fill" id="quranProgressFill" style="width: 0%"></div>
+        </div>
+
+        <p class="quran-hint" id="quranHint">4 halaman setiap selesai salat fardhu = 1× khatam.</p>
+
+        <!-- Quick Add Buttons -->
+        <div class="quran-actions">
+          <button type="button" class="btn-primary" id="addFourPagesBtn">
+            +4 Hal
+          </button>
+          <button type="button" class="btn-accent" id="addOnePageBtn">
+            +1 Hal
+          </button>
+          <button type="button" class="btn-ghost" id="subtractOnePageBtn" aria-label="Kurangi 1 halaman">
+            −1
+          </button>
+        </div>
+      </section>
+
+      <!-- 1-Line Daily Muhasabah Note -->
+      <section class="card muhasabah-card" aria-labelledby="muhasabahHeading">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Refleksi Singkat</p>
+            <h2 class="section-title" id="muhasabahHeading">Muhasabah Hari Ini</h2>
+          </div>
+          <span class="muhasabah-saved" id="muhasabahSaved" aria-live="polite">Tersimpan</span>
+        </div>
+        <label for="muhasabahInput" class="sr-only">Catatan refleksi satu baris hari ini</label>
+        <input
+          type="text"
+          id="muhasabahInput"
+          class="muhasabah-input"
+          maxlength="180"
+          placeholder="Satu kalimat syukur atau niat baik hari ini..."
+        />
+      </section>
+      </div>
+
+      <!-- TAB 2: Dzikir & Tasbih -->
+      <div class="tab-panel" id="tab-dzikir" role="tabpanel" hidden>
+        <!-- Tasbih Digital -->
+        <section class="card tasbih-card" aria-labelledby="tasbihHeading">
+          <div class="section-header">
+            <div>
+              <p class="section-eyebrow">Tasbih Digital</p>
+              <h2 class="section-title" id="tasbihHeading">Dzikir Perlahan & Khusyuk</h2>
+            </div>
+            <button type="button" class="btn-ghost btn-compact" id="tasbihResetBtn" aria-label="Reset hitungan tasbih">
+              Reset
+            </button>
+          </div>
+
+          <div class="tasbih-targets" id="tasbihTargets" role="group" aria-label="Pilih target tasbih">
+            <!-- Rendered by app.js -->
+          </div>
+
+          <button type="button" class="tasbih-pad" id="tasbihPad" aria-label="Ketuk untuk menambah hitungan tasbih">
+            <span class="tasbih-count" id="tasbihCount">0</span>
+            <span class="tasbih-goal">/ <span id="tasbihGoal">33</span></span>
+            <span class="tasbih-hint" id="tasbihHint">Ketuk di sini</span>
+          </button>
+        </section>
+
+        <!-- Curated Dzikir & Doa Cards -->
+        <section class="card dzikir-section" aria-labelledby="dzikirHeading">
+          <div class="section-header">
+            <div>
+              <p class="section-eyebrow">Doa Pilihan</p>
+              <h2 class="section-title" id="dzikirHeading">Bacaan Kontekstual</h2>
+            </div>
+            <p class="arabic-inline" lang="ar" dir="rtl">ذِكْرٌ</p>
+          </div>
+
+          <p class="speech-notice" id="speechNotice" hidden role="status"></p>
+
+          <div class="dzikir-list" id="dzikirList">
+            <!-- Rendered by app.js -->
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 3: Peta 30 Hari -->
+      <div class="tab-panel" id="tab-peta" role="tabpanel" hidden>
+        <section class="card lantern-card" aria-labelledby="lanternHeading">
+          <div class="section-header">
+            <div>
+              <p class="section-eyebrow">Perjalanan Lembut</p>
+              <h2 class="section-title" id="lanternHeading">Peta 30 Hari Ramadhan</h2>
+            </div>
+            <span class="completion-pill" id="lanternActiveCount">0 hari terisi</span>
+          </div>
+
+          <div class="lantern-summary">
+            <div class="summary-stat">
+              <span class="summary-value" id="totalQuranPagesAll">0</span>
+              <span class="summary-label">Total halaman Al-Qur’an</span>
+            </div>
+            <div class="summary-stat">
+              <span class="summary-value" id="lanternTodayPct">0%</span>
+              <span class="summary-label">Cahaya hari ini</span>
+            </div>
+          </div>
+
+          <div class="lantern-grid" id="lanternGrid" role="list" aria-label="Peta 30 lentera Ramadhan">
+            <!-- Rendered by app.js -->
+          </div>
+
+          <div class="lantern-legend" aria-hidden="true">
+            <span>Redup</span>
+            <span class="legend-dot level-0"></span>
+            <span class="legend-dot level-1"></span>
+            <span class="legend-dot level-2"></span>
+            <span class="legend-dot level-3"></span>
+            <span>Terang</span>
+          </div>
+
+          <p class="lantern-note">
+            Setiap langkah kecil tetap bernilai. Jika ada hari yang terlewat, lanjutkan saja dengan tenang dari hari ini.
+          </p>
+
+          <button type="button" class="btn-primary btn-block" id="downloadShareCardBtn">
+            Unduh Kartu Progres
+          </button>
+        </section>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <p>Data tersimpan otomatis di perangkat ini · Tanpa login</p>
+    </footer>
+  </div>
+
+  <!-- Lightweight Location Modal -->
+  <div class="modal-backdrop" id="locationModal" hidden>
+    <div
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="locationModalTitle"
+    >
+      <div class="modal-header">
+        <h2 class="modal-title" id="locationModalTitle">Ubah Lokasi Jadwal Salat</h2>
+        <button type="button" class="icon-btn" id="closeLocationBtn" aria-label="Tutup modal">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="locationForm" class="modal-form">
+        <div class="form-field">
+          <label for="cityInput">Kota</label>
+          <input
+            type="text"
+            id="cityInput"
+            name="city"
+            placeholder="Contoh: Jakarta, Bandung, Surabaya"
+            required
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="countryInput">Negara</label>
+          <input
+            type="text"
+            id="countryInput"
+            name="country"
+            placeholder="Contoh: Indonesia"
+            required
+          />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="cancelLocationBtn">Batal</button>
+          <button type="submit" class="btn-primary">Simpan & Perbarui</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
