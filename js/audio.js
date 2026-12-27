@@ -8,6 +8,9 @@ let audioCtx = null;
 let muted = false;
 let currentUtterance = null;
 let activeSpeakButton = null;
+let ambientSource = null;
+let ambientGain = null;
+let ambientPlaying = false;
 
 function ensureAudioContext() {
   if (typeof window === 'undefined') return null;
@@ -26,7 +29,85 @@ export function setMuted(isMuted) {
   muted = Boolean(isMuted);
   if (muted) {
     stopArabicSpeech();
+    stopAmbientRain();
   }
+}
+
+export function isAmbientPlaying() {
+  return ambientPlaying;
+}
+
+/**
+ * Stop the synthesized ambient rain soundscape cleanly.
+ */
+export function stopAmbientRain() {
+  if (ambientSource) {
+    try {
+      ambientSource.stop();
+      ambientSource.disconnect();
+    } catch {
+      // Ignore already-stopped source errors.
+    }
+    ambientSource = null;
+  }
+  if (ambientGain) {
+    try {
+      ambientGain.disconnect();
+    } catch {
+      // Ignore disconnect errors.
+    }
+    ambientGain = null;
+  }
+  ambientPlaying = false;
+}
+
+/**
+ * Toggle soft synthesized pink/brown noise rain soundscape (100% offline, zero MP3).
+ */
+export function toggleAmbientRain() {
+  if (ambientPlaying) {
+    stopAmbientRain();
+    return false;
+  }
+  if (muted) return false;
+
+  const ctx = ensureAudioContext();
+  if (!ctx) return false;
+
+  const bufferSize = ctx.sampleRate * 2;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+
+  // Soft brown-ish noise for warm rain sound
+  let lastOut = 0.0;
+  for (let i = 0; i < bufferSize; i += 1) {
+    const white = Math.random() * 2 - 1;
+    data[i] = (lastOut + 0.03 * white) / 1.03;
+    lastOut = data[i];
+    data[i] *= 2.4;
+  }
+
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 460;
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.001, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.08, ctx.currentTime + 0.8);
+
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  source.start();
+
+  ambientSource = source;
+  ambientGain = gain;
+  ambientPlaying = true;
+  return true;
 }
 
 export function isMuted() {

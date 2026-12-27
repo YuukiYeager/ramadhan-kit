@@ -18,6 +18,10 @@ import {
   setReaderPrefs,
   getNotificationsEnabled,
   setNotificationsEnabled,
+  getThemeMode,
+  setThemeMode,
+  getRamadhanStartDate,
+  setRamadhanStartDate,
   getPinHash,
   setPinHash,
   exportAllData,
@@ -125,6 +129,38 @@ function renderOffsets() {
 }
 
 function renderReaderControls() {
+  el.themeModeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = setThemeMode(btn.dataset.themeModeBtn);
+      el.themeModeBtns.forEach((b) => {
+        const active = b.dataset.themeModeBtn === next;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      playSwitch();
+      if (typeof callbacks.onThemeModeChanged === 'function') callbacks.onThemeModeChanged(next);
+    });
+  });
+
+  if (el.ramadhanStartInput) {
+    el.ramadhanStartInput.addEventListener('change', () => {
+      const val = setRamadhanStartDate(el.ramadhanStartInput.value);
+      playSwitch();
+      showSettingsToast(val ? `Hari 1 Ramadhan diatur ke ${val}.` : 'Tanggal 1 Ramadhan direset.');
+      if (typeof callbacks.onRamadhanStartChanged === 'function') callbacks.onRamadhanStartChanged(val);
+    });
+  }
+
+  if (el.resetRamadhanStartBtn) {
+    el.resetRamadhanStartBtn.addEventListener('click', () => {
+      setRamadhanStartDate(null);
+      if (el.ramadhanStartInput) el.ramadhanStartInput.value = '';
+      playSwitch();
+      showSettingsToast('Tanggal 1 Ramadhan direset ke otomatis.');
+      if (typeof callbacks.onRamadhanStartChanged === 'function') callbacks.onRamadhanStartChanged(null);
+    });
+  }
+
   el.scaleButtons.forEach((btn) => {
     const isActive = btn.dataset.arabicScaleBtn === readerPrefs.arabicScale;
     btn.classList.toggle('is-active', isActive);
@@ -189,6 +225,17 @@ export function openSettingsModal() {
   renderReaderControls();
   renderPinControls();
   renderNotifToggle();
+  if (el.themeModeBtns) {
+    const mode = getThemeMode();
+    el.themeModeBtns.forEach((btn) => {
+      const active = btn.dataset.themeModeBtn === mode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+  if (el.ramadhanStartInput) {
+    el.ramadhanStartInput.value = getRamadhanStartDate() || '';
+  }
   if (el.installPwaBtn) {
     el.installPwaBtn.hidden = !deferredInstallPrompt;
   }
@@ -220,6 +267,9 @@ export function initSettingsModal(cbs = {}) {
     offsetGrid: q('prayerOffsetGrid'),
 
     scaleButtons: Array.from(document.querySelectorAll('[data-arabic-scale-btn]')),
+    themeModeBtns: Array.from(document.querySelectorAll('[data-theme-mode-btn]')),
+    ramadhanStartInput: q('ramadhanStartDateInput'),
+    resetRamadhanStartBtn: q('resetRamadhanStartBtn'),
     toggleLatinBtn: q('toggleLatinCheckbox'),
     toggleMeaningBtn: q('toggleMeaningCheckbox'),
 
@@ -320,6 +370,38 @@ export function initSettingsModal(cbs = {}) {
         },
         { timeout: 8000 }
       );
+    });
+  }
+
+  el.themeModeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = setThemeMode(btn.dataset.themeModeBtn);
+      el.themeModeBtns.forEach((b) => {
+        const active = b.dataset.themeModeBtn === next;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      playSwitch();
+      if (typeof callbacks.onThemeModeChanged === 'function') callbacks.onThemeModeChanged(next);
+    });
+  });
+
+  if (el.ramadhanStartInput) {
+    el.ramadhanStartInput.addEventListener('change', () => {
+      const val = setRamadhanStartDate(el.ramadhanStartInput.value);
+      playSwitch();
+      showSettingsToast(val ? `Hari 1 Ramadhan diatur ke ${val}.` : 'Tanggal 1 Ramadhan direset.');
+      if (typeof callbacks.onRamadhanStartChanged === 'function') callbacks.onRamadhanStartChanged(val);
+    });
+  }
+
+  if (el.resetRamadhanStartBtn) {
+    el.resetRamadhanStartBtn.addEventListener('click', () => {
+      setRamadhanStartDate(null);
+      if (el.ramadhanStartInput) el.ramadhanStartInput.value = '';
+      playSwitch();
+      showSettingsToast('Tanggal 1 Ramadhan direset ke otomatis.');
+      if (typeof callbacks.onRamadhanStartChanged === 'function') callbacks.onRamadhanStartChanged(null);
     });
   }
 

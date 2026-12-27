@@ -29,6 +29,9 @@ import {
   getLocation,
   getTheme,
   setTheme,
+  getThemeMode,
+  setThemeMode,
+  getRamadhanStartDate,
   getAudioMuted,
   setAudioMuted,
   getLastTenMode,
@@ -82,6 +85,7 @@ import {
   initSettingsModal,
   openSettingsModal,
 } from './settingsModal.js';
+import { initQuranView } from './quranView.js';
 
 const state = {
   todayKey: getTodayKey(),
@@ -107,6 +111,8 @@ const state = {
   cardType: 'progress',
   cardAspect: 'feed',
   sentNotifKeys: new Set(),
+  iftarChimeds: new Set(),
+  themeMode: getThemeMode(),
 };
 
 const el = {
@@ -126,6 +132,8 @@ const el = {
   targetName: document.getElementById('targetName'),
   targetTime: document.getElementById('targetTime'),
   prayerPills: document.getElementById('prayerPills'),
+  shareScheduleWaBtn: document.getElementById('shareScheduleWaBtn'),
+  iftarBanner: document.getElementById('iftarBanner'),
   apiStatusNote: document.getElementById('apiStatusNote'),
 
   uzurToggleBtn: document.getElementById('uzurToggleBtn'),
@@ -161,6 +169,8 @@ const el = {
   addFourPagesBtn: document.getElementById('addFourPagesBtn'),
   addOnePageBtn: document.getElementById('addOnePageBtn'),
   subtractOnePageBtn: document.getElementById('subtractOnePageBtn'),
+  copyOdojReportBtn: document.getElementById('copyOdojReportBtn'),
+  odojCopiedNotice: document.getElementById('odojCopiedNotice'),
   bookmarkSummary: document.getElementById('bookmarkSummary'),
   bookmarkSurahInput: document.getElementById('bookmarkSurahInput'),
   bookmarkJuzInput: document.getElementById('bookmarkJuzInput'),
@@ -201,21 +211,51 @@ const el = {
   eidSenderInput: document.getElementById('eidSenderInput'),
   downloadShareCardBtn: document.getElementById('downloadShareCardBtn'),
   shareNativeCardBtn: document.getElementById('shareNativeCardBtn'),
+  swUpdateToast: document.getElementById('swUpdateToast'),
+  swReloadBtn: document.getElementById('swReloadBtn'),
 };
 
 /* ---- Theme, Mute & 10 Malam ---- */
 
 function applyTheme(theme) {
   const isNight = theme === 'night';
+  const isSenja = theme === 'senja';
   document.body.classList.toggle('theme-night', isNight);
+  document.body.classList.toggle('theme-senja', isSenja);
   el.themeToggleBtn.setAttribute(
     'aria-label',
     isNight ? 'Ganti ke tema siang' : 'Ganti ke tema malam'
   );
 }
 
+function resolveAutoTheme(timings, now = new Date()) {
+  if (!timings) {
+    const hr = now.getHours();
+    return hr >= 18 || hr < 5 ? 'night' : 'day';
+  }
+  const fajr = timeToDate(timings.Fajr, now, 0);
+  const maghrib = timeToDate(timings.Maghrib, now, 0);
+  const senjaStart = new Date(maghrib.getTime() - 60 * 60000);
+  if (now >= maghrib || now < fajr) return 'night';
+  if (now >= senjaStart) return 'senja';
+  return 'day';
+}
+
+function applyEffectiveTheme(timings = state.prayerData?.timings) {
+  if (state.lastTenMode) {
+    applyTheme('night');
+    return;
+  }
+  if (state.themeMode === 'auto') {
+    applyTheme(resolveAutoTheme(timings, new Date()));
+  } else {
+    applyTheme(state.themeMode);
+  }
+}
+
 function toggleTheme() {
   const next = document.body.classList.contains('theme-night') ? 'day' : 'night';
+  state.themeMode = setThemeMode(next);
   applyTheme(next);
   setTheme(next);
   if (next === 'day' && state.lastTenMode) {
@@ -371,6 +411,21 @@ function renderCountdownTick() {
   el.targetName.textContent = cd.targetName;
   el.targetTime.textContent = cd.targetTimeStr;
   maybeTriggerReminder(state.prayerData.timings, now);
+
+  // Gentle Iftar Banner (15 minutes after Maghrib)
+  const maghribTime = timeToDate(state.prayerData.timings.Maghrib, now, 0);
+  const sinceMaghribMin = (now.getTime() - maghribTime.getTime()) / 60000;
+  const showIftar = sinceMaghribMin >= 0 && sinceMaghribMin <= 15;
+  if (el.iftarBanner) el.iftarBanner.hidden = !showIftar;
+  if (showIftar && !state.iftarChimeds.has(state.todayKey)) {
+    state.iftarChimeds.add(state.todayKey);
+    playChime();
+  }
+
+  // Keep auto theme synced smoothly at Maghrib / Senja / Fajr
+  if (state.themeMode === 'auto' && !state.lastTenMode) {
+    applyEffectiveTheme(state.prayerData.timings);
+  }
 }
 
 function startCountdownTicker() {
@@ -426,6 +481,7 @@ async function loadPrayerTimes({ forceRefresh = false, coords = null } = {}) {
   renderActivePhase();
   renderQuickDuaPreview();
   renderQuranTracker();
+  applyEffectiveTheme(state.prayerData.timings);
   startCountdownTicker();
   syncToolkitLocation(coords);
 }
@@ -877,7 +933,8 @@ function renderLanternGrid() {
     ...Object.keys(summary.uzurByDate || {}),
   ]);
   const sortedDates = Array.from(allKeys).sort();
-  const firstKnownDate = sortedDates.length > 0 ? sortedDates[0] : state.todayKey;
+  const customStart = getRamadhanStartDate();
+  const firstKnownDate = customStart || (sortedDates.length > 0 ? sortedDates[0] : state.todayKey);
 
   const startDate = new Date(`${firstKnownDate}T00:00:00`);
   const validStart = Number.isNaN(startDate.getTime()) ? today : startDate;
@@ -907,10 +964,12 @@ function renderLanternGrid() {
       const hCount = summary.habitsByDate[key] ? Object.keys(summary.habitsByDate[key]).length : 0;
       const qCount = Number(summary.quranByDate[key]) || 0;
       const isUzur = Boolean(summary.uzurByDate?.[key]);
+      const note = String(summary.muhasabahByDate?.[key] || '').trim();
       el.lanternDayDetail.hidden = false;
-      el.lanternDayDetail.textContent = isUzur
+      const baseText = isUzur
         ? `Hari ${i + 1} (${key}) · Mode Uzur / Haid (istirahat lembut) · ${qCount} hal Qur’an.`
         : `Hari ${i + 1} (${key}) · ${hCount} amalan selesai · ${qCount} hal Qur’an.`;
+      el.lanternDayDetail.textContent = note ? `${baseText} Refleksi: “${note}”` : baseText;
       playSwitch();
     });
 
@@ -944,6 +1003,7 @@ function getShareOptions() {
     quoteText: quote.text,
     quoteSource: quote.source,
     senderName: el.eidSenderInput?.value || '',
+    totalSadaqahDays: summary.totalSadaqahDays || 0,
     isNightTheme: document.body.classList.contains('theme-night'),
   };
 }
@@ -1090,6 +1150,52 @@ function bindEvents() {
     playChime();
     await shareOrDownloadCard(getShareOptions(), { preferShare: true });
   });
+
+  if (el.shareScheduleWaBtn) {
+    el.shareScheduleWaBtn.addEventListener('click', () => {
+      const t = state.prayerData?.timings;
+      if (!t) return;
+      const msg = [
+        `Jadwal Ibadah ${state.location.city} (${el.hijriDate.textContent || 'Ramadhan'})`,
+        `• Imsak: ${t.Imsak}`,
+        `• Subuh: ${t.Fajr}`,
+        `• Dzuhur: ${t.Dhuhr}`,
+        `• Ashar: ${t.Asr}`,
+        `• Maghrib (Buka): ${t.Maghrib}`,
+        `• Isya: ${t.Isha}`,
+        '',
+        'Dibagikan dari Ramadhan Kit',
+      ].join('\n');
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      playSwitch();
+    });
+  }
+
+  if (el.copyOdojReportBtn) {
+    el.copyOdojReportBtn.addEventListener('click', async () => {
+      const b = state.quranBookmark;
+      const label = b.surah
+        ? `QS. ${b.surah} · Juz ${b.juz} · Hal. ${b.page}`
+        : `Juz ${b.juz} · Hal. ${b.page}`;
+      const text = `Alhamdulillah, tilawah hari ini: ${state.quranPages} / ${state.quranTarget.pagesPerDay} hal (${label}). #RamadhanKit`;
+      try {
+        await navigator.clipboard.writeText(text);
+        if (el.odojCopiedNotice) {
+          el.odojCopiedNotice.textContent = 'Laporan disalin! Tinggal tempel di grup WhatsApp.';
+          el.odojCopiedNotice.hidden = false;
+          window.setTimeout(() => {
+            el.odojCopiedNotice.hidden = true;
+          }, 2600);
+        }
+        playChime();
+      } catch {
+        if (el.odojCopiedNotice) {
+          el.odojCopiedNotice.textContent = text;
+          el.odojCopiedNotice.hidden = false;
+        }
+      }
+    });
+  }
 }
 
 function registerServiceWorker() {
@@ -1098,17 +1204,30 @@ function registerServiceWorker() {
     'serviceWorker' in navigator &&
     (window.location.protocol === 'https:' || window.location.protocol === 'http:')
   ) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then((reg) => {
+        reg.addEventListener('updatefound', () => {
+          const newWorker = reg.installing;
+          if (!newWorker) return;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              if (el.swUpdateToast) el.swUpdateToast.hidden = false;
+            }
+          });
+        });
+      })
+      .catch(() => {});
+
+    if (el.swReloadBtn) {
+      el.swReloadBtn.addEventListener('click', () => window.location.reload());
+    }
   }
 }
 
 function init() {
   applyMuteState(state.audioMuted);
-  if (state.lastTenMode) {
-    applyTheme('night');
-  } else {
-    applyTheme(getTheme());
-  }
+  applyEffectiveTheme(null);
 
   renderLastTenMode();
   renderGregorianDate();
@@ -1119,6 +1238,17 @@ function init() {
   state.activePhaseId = state.detectedPhaseId;
 
   initDzikirView({ onDuaUpdated: renderQuickDuaPreview });
+  initQuranView({
+    onTrackPages: (delta) => adjustQuranPages(delta),
+    onSyncBookmark: ({ surah, page }) => {
+      state.quranBookmark = setQuranBookmark({
+        surah,
+        juz: state.quranBookmark.juz,
+        page,
+      });
+      renderBookmark();
+    },
+  });
   initToolkit({
     fallbackTimingsGetter: () => state.prayerData?.timings || null,
     onRequestEidShare: () => {
@@ -1134,6 +1264,13 @@ function init() {
     onOffsetsChanged: (nextOffsets) => {
       state.prayerOffsets = nextOffsets;
       applyOffsetsToLoadedTimings();
+    },
+    onThemeModeChanged: (mode) => {
+      state.themeMode = mode;
+      applyEffectiveTheme(state.prayerData?.timings);
+    },
+    onRamadhanStartChanged: () => {
+      renderLanternGrid();
     },
   });
 

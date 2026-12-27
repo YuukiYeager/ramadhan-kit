@@ -8,6 +8,7 @@ import {
   EID_CHECKLIST_ITEMS,
   QADHA_NIAT,
   ZAKAT_FITRAH_NIAT,
+  WORSHIP_GUIDES,
 } from './data.js';
 import {
   getLocation,
@@ -26,7 +27,7 @@ let initialized = false;
 let activeSubTab = 'zakat';
 try {
   const savedTool = window.localStorage.getItem('rk_tool_subtab_v1');
-  if (['zakat', 'imsakiyah', 'qibla', 'qadha', 'lebaran'].includes(savedTool)) {
+  if (['zakat', 'imsakiyah', 'qibla', 'qadha', 'lebaran', 'panduan'].includes(savedTool)) {
     activeSubTab = savedTool;
   }
 } catch {
@@ -105,6 +106,58 @@ function renderSubTabs() {
   if (activeSubTab === 'qadha') {
     qadha = getQadhaState();
     renderQadha();
+  }
+  if (activeSubTab === 'panduan') {
+    renderGuidesAndSleep();
+  }
+}
+
+function renderGuidesAndSleep() {
+  if (el.sleepCycleResult) {
+    const timings = getFallbackTimings();
+    const imsakStr = timings?.Imsak || '04:32';
+    const [h, m] = imsakStr.split(':').map(Number);
+    const wakeMin = ((h * 60 + m - 45) + 1440) % 1440; // wake 45 min before Imsak
+    const fmt = (mins) => {
+      const mm = ((mins % 1440) + 1440) % 1440;
+      return `${String(Math.floor(mm / 60)).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`;
+    };
+    const beds = [
+      { cycles: 4, label: '6 jam (4 siklus)', time: fmt(wakeMin - 375) },
+      { cycles: 3, label: '4,5 jam (3 siklus)', time: fmt(wakeMin - 285) },
+      { cycles: 5, label: '7,5 jam (5 siklus)', time: fmt(wakeMin - 465) },
+    ];
+    el.sleepCycleResult.innerHTML = '';
+    if (el.sleepWakeLabel) {
+      el.sleepWakeLabel.textContent = `Imsak ${imsakStr} · Target bangun sahur ${fmt(wakeMin)}`;
+    }
+    beds.forEach((b) => {
+      const pill = document.createElement('div');
+      pill.className = 'sleep-pill';
+      pill.innerHTML = `<strong>${b.time}</strong><span>${b.label}</span>`;
+      el.sleepCycleResult.appendChild(pill);
+    });
+  }
+
+  if (el.worshipGuidesList && el.worshipGuidesList.children.length === 0) {
+    WORSHIP_GUIDES.forEach((g) => {
+      const details = document.createElement('details');
+      details.className = 'guide-card';
+      const summary = document.createElement('summary');
+      summary.textContent = g.title;
+      const desc = document.createElement('p');
+      desc.className = 'micro-caption';
+      desc.textContent = g.summary;
+      const ul = document.createElement('ul');
+      ul.className = 'guide-steps';
+      g.steps.forEach((st) => {
+        const li = document.createElement('li');
+        li.textContent = st;
+        ul.appendChild(li);
+      });
+      details.append(summary, desc, ul);
+      el.worshipGuidesList.appendChild(details);
+    });
   }
 }
 
@@ -362,7 +415,12 @@ export function initToolkit({ fallbackTimingsGetter, onRequestEidShare } = {}) {
       qibla: q('tool-panel-qibla'),
       qadha: q('tool-panel-qadha'),
       lebaran: q('tool-panel-lebaran'),
+      panduan: q('tool-panel-panduan'),
     },
+
+    sleepWakeLabel: q('sleepWakeLabel'),
+    sleepCycleResult: q('sleepCycleResult'),
+    worshipGuidesList: q('worshipGuidesList'),
 
     fitrahPeople: q('fitrahPeople'),
     fitrahRicePrice: q('fitrahRicePrice'),

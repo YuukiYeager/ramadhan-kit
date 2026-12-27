@@ -7,8 +7,16 @@
   <meta name="theme-color" content="#14532D" />
   <meta
     name="description"
-    content="Pendamping ibadah Ramadhan ringan, bebas iklan, 100% lokal di perangkat, mobile-first dengan jadwal salat live, mode uzur/haid, dzikir & tasbih, zakat, arah kiblat, dan peta 30 hari."
+    content="Pendamping ibadah Ramadhan ringan, bebas iklan, 100% lokal di perangkat, mobile-first dengan jadwal salat live, Al-Qur'an & Mode Fokus, dzikir & tasbih, zakat, arah kiblat, dan peta 30 hari."
   />
+  <meta property="og:title" content="Ramadhan Kit — Pendamping Ibadah Harian" />
+  <meta property="og:description" content="Jadwal salat live, Al-Qur'an digital & Mode Fokus, dzikir pagi/petang, mode uzur/haid, zakat, arah kiblat, dan peta 30 hari. 100% bebas iklan & tanpa login." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="./og-image.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Ramadhan Kit — Pendamping Ibadah Harian" />
+  <meta name="twitter:description" content="Pendamping ibadah Ramadhan ringan, bebas iklan, offline-first dengan Al-Qur'an digital & Mode Fokus bebas distraksi." />
+  <meta name="twitter:image" content="./og-image.svg" />
   <link rel="manifest" href="manifest.json" />
   <link
     rel="icon"
@@ -183,7 +191,22 @@
         </div>
 
         <div class="prayer-pills" id="prayerPills" role="list" aria-label="Jadwal salat 5 waktu"></div>
+        <div class="hero-actions-row">
+          <button type="button" class="hero-wa-btn" id="shareScheduleWaBtn">
+            Bagikan Jadwal ke WhatsApp
+          </button>
+        </div>
         <p class="status-note" id="apiStatusNote" hidden></p>
+      </section>
+
+      <!-- Gentle Iftar Moment Banner (shows for 15 min after Maghrib) -->
+      <section class="card iftar-banner" id="iftarBanner" hidden role="status">
+        <div>
+          <p class="section-eyebrow">Waktunya Berbuka</p>
+          <h2 class="last-ten-title">Selamat Berbuka Puasa</h2>
+          <p class="dzikir-arabic arabic-scalable tool-arabic" lang="ar" dir="rtl">ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ</p>
+          <p class="micro-caption">Telah hilang dahaga, urat-urat telah basah, dan pahala telah tetap insyaAllah.</p>
+        </div>
       </section>
 
       <!-- ================= TAB 1: Hari Ini ================= -->
@@ -302,6 +325,10 @@
             <button type="button" class="btn-accent" id="addOnePageBtn">+1 Hal</button>
             <button type="button" class="btn-ghost" id="subtractOnePageBtn" aria-label="Kurangi 1 halaman">−1</button>
           </div>
+          <button type="button" class="btn-secondary btn-block" id="copyOdojReportBtn">
+            Salin Laporan Tadarus (ODOJ)
+          </button>
+          <p class="micro-caption" id="odojCopiedNotice" hidden></p>
 
           <!-- Bookmark Terakhir Baca -->
           <div class="bookmark-box">
@@ -375,14 +402,74 @@
 
       <!-- ================= TAB 2: Dzikir & Doa ================= -->
       <div class="tab-panel" id="tab-dzikir" role="tabpanel" hidden>
-        <div class="subtab-bar" role="tablist" aria-label="Bagian Dzikir dan Doa">
-          <button type="button" class="subtab-btn is-active" data-dzikir-tab="tasbih" role="tab" aria-selected="true">Tasbih</button>
+        <div class="subtab-bar subtab-scroll" role="tablist" aria-label="Bagian Al-Quran, Dzikir dan Doa">
+          <button type="button" class="subtab-btn is-active" data-dzikir-tab="quran" role="tab" aria-selected="true">Al-Qur’an</button>
+          <button type="button" class="subtab-btn" data-dzikir-tab="tasbih" role="tab" aria-selected="false">Tasbih</button>
           <button type="button" class="subtab-btn" data-dzikir-tab="dzikir" role="tab" aria-selected="false">Dzikir & Doa</button>
           <button type="button" class="subtab-btn" data-dzikir-tab="doa" role="tab" aria-selected="false">Doa Pribadi</button>
         </div>
 
+        <!-- Sub-panel: Al-Qur'an Digital -->
+        <section class="card quran-reader-section" id="dzikir-panel-quran" aria-labelledby="quranReaderHeading">
+          <div id="quranListView">
+            <div class="section-header">
+              <div>
+                <p class="section-eyebrow">Bacaan Harian</p>
+                <h2 class="section-title" id="quranReaderHeading">Al-Qur’an Digital</h2>
+              </div>
+              <p class="arabic-inline" lang="ar" dir="rtl">القرآن</p>
+            </div>
+
+            <div class="last-read-banner" id="quranLastReadBanner" hidden>
+              <span id="quranLastReadLabel">Terakhir baca: —</span>
+              <button type="button" class="btn-primary btn-compact" id="resumeLastReadBtn">Lanjutkan</button>
+            </div>
+
+            <div class="form-field quran-search-wrap">
+              <label for="quranSearchInput" class="sr-only">Cari surah</label>
+              <input type="search" id="quranSearchInput" placeholder="Cari surah (mis. Yasin, Al-Mulk, 18)..." />
+            </div>
+
+            <p class="speech-notice" id="quranListNotice" hidden role="status"></p>
+            <div class="surah-list" id="quranSurahList"></div>
+          </div>
+
+          <div id="quranReaderView" hidden>
+            <div class="reader-toolbar">
+              <button type="button" class="btn-ghost btn-compact" id="quranBackBtn">← Daftar</button>
+              <div class="reader-toolbar-actions">
+                <button type="button" class="btn-secondary btn-compact" id="quranMurottalBtn" aria-pressed="false" hidden>▶ Putar Murottal</button>
+                <button type="button" class="btn-primary btn-compact" id="openQuranFocusBtn">Mode Fokus</button>
+              </div>
+            </div>
+
+            <div class="reader-header">
+              <div>
+                <h3 class="reader-title" id="quranReaderTitle">—</h3>
+                <p class="micro-caption" id="quranReaderSubtitle">—</p>
+              </div>
+              <p class="reader-arab-name" id="quranReaderArabicName" lang="ar" dir="rtl">—</p>
+            </div>
+
+            <p class="bismillah-line" id="quranReaderBismillah" lang="ar" dir="rtl">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
+            <p class="speech-notice" id="quranReaderNotice" hidden role="status"></p>
+            <div class="ayah-list" id="quranAyahList"></div>
+
+            <div class="reader-footer-actions">
+              <div class="form-grid-2">
+                <button type="button" class="btn-accent" id="quranReaderAddOneBtn">+1 Hal ke Tracker</button>
+                <button type="button" class="btn-primary" id="quranReaderAddFourBtn">+4 Hal ke Tracker</button>
+              </div>
+              <div class="form-grid-2">
+                <button type="button" class="btn-secondary" id="quranPrevSurahBtn">← Surah Sebelumnya</button>
+                <button type="button" class="btn-secondary" id="quranNextSurahBtn">Surah Berikutnya →</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- Sub-panel: Tasbih -->
-        <section class="card tasbih-card" id="dzikir-panel-tasbih" aria-labelledby="tasbihHeading">
+        <section class="card tasbih-card" id="dzikir-panel-tasbih" hidden aria-labelledby="tasbihHeading">
           <div class="section-header">
             <div>
               <p class="section-eyebrow">Tasbih Digital</p>
@@ -424,6 +511,10 @@
             <p class="arabic-inline" lang="ar" dir="rtl">ذِكْرٌ</p>
           </div>
 
+          <div class="form-grid-2 focus-launch-row">
+            <button type="button" class="btn-primary btn-compact" id="startAfterPrayerFocusBtn">Fokus: Dzikir Abis Salat</button>
+            <button type="button" class="btn-accent btn-compact" id="startMorningDzikirFocusBtn">Fokus: Pagi & Petang</button>
+          </div>
           <div class="chip-strip" id="dzikirCategories" role="group" aria-label="Filter kategori dzikir"></div>
           <p class="speech-notice" id="speechNotice" hidden role="status"></p>
           <div class="dzikir-list" id="dzikirList"></div>
@@ -463,6 +554,7 @@
           <button type="button" class="subtab-btn" data-tool-tab="qibla" role="tab" aria-selected="false">Kiblat</button>
           <button type="button" class="subtab-btn" data-tool-tab="qadha" role="tab" aria-selected="false">Qadha</button>
           <button type="button" class="subtab-btn" data-tool-tab="lebaran" role="tab" aria-selected="false">Lebaran</button>
+          <button type="button" class="subtab-btn" data-tool-tab="panduan" role="tab" aria-selected="false">Panduan</button>
         </div>
 
         <!-- Tool: Zakat & Fidyah -->
@@ -633,6 +725,24 @@
             Buat Kartu Ucapan Idul Fitri
           </button>
         </section>
+
+        <!-- Tool: Panduan Kilat & Kalkulator Tidur Sahur -->
+        <section class="card" id="tool-panel-panduan" hidden aria-labelledby="panduanHeading">
+          <div class="section-header">
+            <div>
+              <p class="section-eyebrow">Cheat Sheet & Ritme</p>
+              <h2 class="section-title" id="panduanHeading">Panduan Ibadah & Tidur Sahur</h2>
+            </div>
+          </div>
+
+          <div class="tool-block">
+            <h3 class="tool-block-title">Kalkulator Jam Tidur Sahur</h3>
+            <p class="micro-caption" id="sleepWakeLabel">Menghitung siklus tidur 90 menit ideal sebelum Imsak…</p>
+            <div class="sleep-grid" id="sleepCycleResult"></div>
+          </div>
+
+          <div class="guides-list" id="worshipGuidesList"></div>
+        </section>
       </div>
 
       <!-- ================= TAB 4: Peta 30 Hari ================= -->
@@ -693,6 +803,7 @@
             <button type="button" class="chip-btn is-active" data-card-type="progress" aria-pressed="true">Progres 30 Hari</button>
             <button type="button" class="chip-btn" data-card-type="quote" aria-pressed="false">Kutipan Hari Ini</button>
             <button type="button" class="chip-btn" data-card-type="eid" aria-pressed="false">Ucapan Lebaran</button>
+            <button type="button" class="chip-btn" data-card-type="wrapped" aria-pressed="false">Wrapped</button>
           </div>
 
           <div class="chip-strip" role="group" aria-label="Pilih ukuran kartu">
@@ -766,6 +877,22 @@
 
       <!-- Tampilan Bacaan Arab -->
       <div class="settings-section">
+        <h3 class="settings-heading">Tema & Awal Ramadhan</h3>
+        <div class="chip-strip" role="group" aria-label="Mode tema otomatis atau manual">
+          <button type="button" class="chip-btn is-active" data-theme-mode-btn="auto" aria-pressed="true">Otomatis</button>
+          <button type="button" class="chip-btn" data-theme-mode-btn="day" aria-pressed="false">Siang</button>
+          <button type="button" class="chip-btn" data-theme-mode-btn="night" aria-pressed="false">Malam</button>
+        </div>
+        <div class="form-field">
+          <label for="ramadhanStartDateInput">Tanggal 1 Ramadhan (opsional)</label>
+          <div class="sadaqah-row">
+            <input type="date" id="ramadhanStartDateInput" />
+            <button type="button" class="btn-ghost btn-compact" id="resetRamadhanStartBtn">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
         <h3 class="settings-heading">Tampilan Bacaan Arab</h3>
         <div class="chip-strip" role="group" aria-label="Ukuran font Arab">
           <button type="button" class="chip-btn" data-arabic-scale-btn="sm" aria-pressed="false">Kecil</button>
@@ -821,12 +948,15 @@
 
   <!-- Focus / Khusyuk Tasbih Overlay -->
   <div class="focus-overlay" id="focusTasbihOverlay" hidden role="dialog" aria-modal="true" aria-label="Mode Fokus Tasbih">
-    <button type="button" class="icon-btn focus-close-btn" id="closeFocusTasbihBtn" aria-label="Tutup mode fokus">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="18" y1="6" x2="6" y2="18"></line>
-        <line x1="6" y1="6" x2="18" y2="18"></line>
-      </svg>
-    </button>
+    <div class="focus-topbar">
+      <button type="button" class="focus-pill-btn" id="focusTasbihRainBtn" aria-pressed="false">🌧 Hujan</button>
+      <button type="button" class="icon-btn focus-close-btn" id="closeFocusTasbihBtn" aria-label="Tutup mode fokus">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
     <button type="button" class="focus-tap-area" id="focusTapPad" aria-label="Ketuk layar untuk menghitung tasbih">
       <span class="focus-arabic arabic-scalable" id="focusTasbihArabic" lang="ar" dir="rtl">سُبْحَانَ اللَّهِ</span>
       <span class="focus-label" id="focusTasbihLabel">Subhanallah</span>
@@ -834,6 +964,74 @@
       <span class="focus-goal" id="focusTasbihGoal">/ 33</span>
       <span class="focus-hint">Ketuk di mana saja untuk bertasbih</span>
     </button>
+  </div>
+
+  <!-- Guided Distraction-Free Focus Overlay (Dzikir Pagi/Petang & Abis Salat) -->
+  <div class="focus-overlay guided-overlay" id="guidedFocusOverlay" hidden role="dialog" aria-modal="true" aria-label="Mode Fokus Dzikir Terpandu">
+    <div class="focus-topbar">
+      <div class="guided-top-meta">
+        <strong id="guidedFocusTitle">Dzikir</strong>
+        <span id="guidedFocusStepLabel">1 / 7</span>
+      </div>
+      <div class="focus-topbar-right">
+        <button type="button" class="focus-pill-btn" id="guidedRainBtn" aria-pressed="false">🌧 Hujan</button>
+        <button type="button" class="icon-btn focus-close-btn" id="closeGuidedFocusBtn" aria-label="Tutup mode fokus dzikir">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="guided-progress-track">
+      <div class="guided-progress-fill" id="guidedFocusProgressBar" style="width: 0%"></div>
+    </div>
+
+    <div class="guided-body">
+      <p class="focus-arabic arabic-scalable" id="guidedFocusArabic" lang="ar" dir="rtl"></p>
+      <p class="guided-latin" id="guidedFocusLatin"></p>
+      <p class="guided-meaning" id="guidedFocusMeaning"></p>
+    </div>
+
+    <div class="guided-controls">
+      <button type="button" class="guided-tap-btn" id="guidedFocusTapBtn">
+        <span id="guidedFocusCount">0 / 1×</span>
+        <span class="guided-tap-hint">Ketuk untuk hitung</span>
+      </button>
+      <div class="guided-nav">
+        <button type="button" class="focus-pill-btn" id="guidedFocusPrevBtn">← Sebelumnya</button>
+        <button type="button" class="focus-pill-btn" id="guidedFocusNextBtn">Berikutnya →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Distraction-Free Al-Qur'an Reader Overlay -->
+  <div class="focus-overlay reader-overlay" id="focusReaderOverlay" hidden role="dialog" aria-modal="true" aria-label="Mode Fokus Baca Al-Qur'an">
+    <div class="focus-topbar">
+      <strong class="reader-focus-title" id="focusReaderTitle">Al-Qur’an</strong>
+      <div class="focus-topbar-right">
+        <button type="button" class="focus-pill-btn" id="focusQuranFontDownBtn" aria-label="Perkecil huruf Arab">A−</button>
+        <button type="button" class="focus-pill-btn" id="focusQuranFontUpBtn" aria-label="Perbesar huruf Arab">A+</button>
+        <button type="button" class="focus-pill-btn" id="focusQuranRainBtn" aria-pressed="false">🌧 Hujan</button>
+        <button type="button" class="icon-btn focus-close-btn" id="closeFocusReaderBtn" aria-label="Tutup mode fokus baca">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="reader-focus-scroll">
+      <p class="bismillah-line focus-bismillah" id="focusReaderBismillah" lang="ar" dir="rtl">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
+      <div id="focusReaderBody"></div>
+    </div>
+  </div>
+
+  <!-- SW Update Banner -->
+  <div class="update-toast" id="swUpdateToast" hidden role="status">
+    <span>Pembaruan tersedia</span>
+    <button type="button" class="btn-primary btn-compact" id="swReloadBtn">Muat Ulang</button>
   </div>
 
   <!-- PIN Lock Overlay -->

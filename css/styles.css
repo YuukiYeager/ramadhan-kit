@@ -2510,3 +2510,540 @@ body.theme-night .glass-btn.is-filled {
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   Phase 6: Senja Theme, Iftar Banner, Al-Qur'an Digital, Focus Overlays,
+            Guided Dzikir, Guides, Sleep Cycle & SW Update Toast
+   ========================================================================== */
+
+body.theme-senja {
+  --bg: #FAF1E2;
+  --surface: #FFFDF8;
+  --surface-subtle: #F4E6CE;
+  --accent: #C2410C;
+  --accent-hover: #9A3412;
+  --accent-soft: rgba(194, 65, 12, 0.12);
+  --hero-bg: linear-gradient(155deg, #7C2D12 0%, #14532D 100%);
+}
+
+.hero-actions-row {
+  display: flex;
+  justify-content: center;
+}
+
+.hero-wa-btn {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--hero-border);
+  background-color: var(--hero-surface);
+  color: var(--hero-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.hero-wa-btn:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.iftar-banner {
+  background: linear-gradient(155deg, rgba(217, 119, 6, 0.16) 0%, var(--surface) 100%);
+  border-color: rgba(217, 119, 6, 0.45);
+  text-align: center;
+}
+
+.iftar-banner[hidden] {
+  display: none;
+}
+
+/* Al-Qur'an Digital Reader */
+.last-read-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--primary-soft);
+  border: 1px solid var(--primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.last-read-banner[hidden] {
+  display: none;
+}
+
+.quran-search-wrap {
+  margin-bottom: 12px;
+}
+
+.surah-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.surah-item {
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface-subtle);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.surah-item:hover {
+  border-color: var(--primary);
+}
+
+.surah-num {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background-color: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.82rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.surah-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.surah-meta strong {
+  font-size: 0.94rem;
+}
+
+.surah-meta span {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.surah-arab {
+  font-family: var(--font-arabic);
+  font-size: 1.35rem;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.reader-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.reader-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.reader-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.reader-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.reader-arab-name {
+  margin: 0;
+  font-family: var(--font-arabic);
+  font-size: 1.8rem;
+  color: var(--primary);
+  line-height: 1.2;
+}
+
+.bismillah-line {
+  margin: 12px 0;
+  text-align: center;
+  font-family: var(--font-arabic);
+  font-size: 1.7rem;
+  color: var(--primary);
+  line-height: 1.6;
+}
+
+.ayah-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ayah-item {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ayah-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ayah-num {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.ayah-mark-btn {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 0.74rem;
+}
+
+.ayah-arabic {
+  margin: 4px 0;
+  font-family: var(--font-arabic);
+  font-size: calc(1.65rem * var(--arabic-scale));
+  line-height: 2.15;
+  text-align: right;
+  direction: rtl;
+  color: var(--text);
+}
+
+.reader-footer-actions {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.focus-launch-row {
+  margin-bottom: 4px;
+}
+
+/* Guides & Sleep Cycle */
+.sleep-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 400px) {
+  .sleep-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sleep-pill {
+  padding: 12px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sleep-pill strong {
+  font-size: 1.25rem;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sleep-pill span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.guides-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guide-card {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface-subtle);
+}
+
+.guide-card summary {
+  font-weight: 800;
+  font-size: 0.94rem;
+  cursor: pointer;
+  color: var(--primary);
+}
+
+.guide-steps {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+/* Universal Distraction-Free Focus Overlays */
+.focus-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.focus-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.focus-topbar .focus-close-btn {
+  position: static;
+  z-index: 25;
+}
+
+.focus-pill-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #F8FAFC;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.focus-pill-btn.is-active {
+  background-color: rgba(245, 158, 11, 0.35);
+  border-color: #FBBF24;
+  color: #FEF3C7;
+}
+
+.focus-pill-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Guided Dzikir Focus Overlay */
+.guided-overlay {
+  justify-content: space-between;
+  padding: 78px 20px 28px;
+}
+
+.guided-top-meta {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.84rem;
+}
+
+.guided-top-meta span {
+  font-size: 0.74rem;
+  color: #FBBF24;
+}
+
+.guided-progress-track {
+  position: absolute;
+  top: 72px;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.guided-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #F59E0B 0%, #FDE68A 100%);
+  transition: width 0.25s ease;
+}
+
+.guided-body {
+  flex: 1;
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  overflow-y: auto;
+  padding: 12px 0;
+}
+
+.guided-latin {
+  margin: 0;
+  font-size: 0.96rem;
+  font-style: italic;
+  color: rgba(254, 243, 199, 0.9);
+  line-height: 1.55;
+}
+
+.guided-meaning {
+  margin: 0;
+  font-size: 0.9rem;
+  color: rgba(248, 250, 252, 0.72);
+  line-height: 1.5;
+}
+
+.guided-controls {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guided-tap-btn {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-height: 76px;
+  border-radius: var(--radius-lg);
+  border: 2px solid #F59E0B;
+  background: rgba(245, 158, 11, 0.2);
+  color: #FEF3C7;
+  font-size: 1.6rem;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.guided-tap-hint {
+  font-size: 0.76rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.guided-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Al-Qur'an Focus Reader Overlay */
+.reader-overlay {
+  justify-content: flex-start;
+  padding: 74px 16px 24px;
+}
+
+.reader-focus-title {
+  font-size: 0.92rem;
+  color: #FBBF24;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reader-focus-scroll {
+  width: 100%;
+  max-width: 720px;
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 6px 40px;
+}
+
+.focus-bismillah {
+  color: #FBBF24;
+  font-size: calc(1.85rem * var(--arabic-scale));
+}
+
+.focus-ayah-item {
+  padding: 18px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.focus-ayah-item .ayah-num {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #FDE68A;
+}
+
+.focus-ayah-item .ayah-arabic {
+  color: #F8FAFC;
+  font-size: calc(1.9rem * var(--arabic-scale));
+  line-height: 2.3;
+}
+
+.focus-ayah-item .dzikir-latin {
+  color: rgba(254, 243, 199, 0.86);
+}
+
+.focus-ayah-item .dzikir-meaning {
+  color: rgba(248, 250, 252, 0.72);
+}
+
+/* SW Update Toast */
+.update-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  z-index: 120;
+  padding: 10px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.update-toast[hidden] {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .update-toast {
+    bottom: 24px;
+  }
+}

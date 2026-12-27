@@ -10,6 +10,8 @@ import {
   TASBIH_PRESETS,
   TASBIH_SEQUENCE,
   DUA_VAULT_CATEGORIES,
+  DZIKIR_AFTER_PRAYER,
+  DZIKIR_MORNING_EVENING,
 } from './data.js';
 import {
   getTodayKey,
@@ -30,17 +32,24 @@ import {
   stopArabicSpeech,
   vibrateTap,
   vibrateMilestone,
+  isAmbientPlaying,
+  toggleAmbientRain,
 } from './audio.js';
 
 let initialized = false;
 let tasbih = getTasbihState();
-let activeSubTab = 'tasbih';
+let activeSubTab = 'quran';
 try {
   const savedSub = window.localStorage.getItem('rk_dzikir_subtab_v1');
-  if (['tasbih', 'dzikir', 'doa'].includes(savedSub)) activeSubTab = savedSub;
+  if (['quran', 'tasbih', 'dzikir', 'doa'].includes(savedSub)) activeSubTab = savedSub;
 } catch {
   // Ignore storage errors.
 }
+let guidedItems = [];
+let guidedTitle = '';
+let guidedStepIdx = 0;
+let guidedStepCount = 0;
+let guidedWakeLock = null;
 let dzikirCategory = 'all';
 let selectedPresetId = TASBIH_PRESETS[0].id;
 let sequenceMode = false;
@@ -500,6 +509,7 @@ export function initDzikirView({ onDuaUpdated = null } = {}) {
   el = {
     subTabButtons: Array.from(document.querySelectorAll('[data-dzikir-tab]')),
     subPanels: {
+      quran: q('dzikir-panel-quran'),
       tasbih: q('dzikir-panel-tasbih'),
       dzikir: q('dzikir-panel-dzikir'),
       doa: q('dzikir-panel-doa'),
@@ -519,11 +529,28 @@ export function initDzikirView({ onDuaUpdated = null } = {}) {
 
     focusOverlay: q('focusTasbihOverlay'),
     closeFocusTasbihBtn: q('closeFocusTasbihBtn'),
+    focusTasbihRainBtn: q('focusTasbihRainBtn'),
     focusTapPad: q('focusTapPad'),
     focusArabic: q('focusTasbihArabic'),
     focusLabel: q('focusTasbihLabel'),
     focusCount: q('focusTasbihCount'),
     focusGoal: q('focusTasbihGoal'),
+
+    startAfterPrayerFocusBtn: q('startAfterPrayerFocusBtn'),
+    startMorningDzikirFocusBtn: q('startMorningDzikirFocusBtn'),
+    guidedOverlay: q('guidedFocusOverlay'),
+    closeGuidedBtn: q('closeGuidedFocusBtn'),
+    guidedRainBtn: q('guidedRainBtn'),
+    guidedTitleEl: q('guidedFocusTitle'),
+    guidedStepLabel: q('guidedFocusStepLabel'),
+    guidedProgressBar: q('guidedFocusProgressBar'),
+    guidedArabic: q('guidedFocusArabic'),
+    guidedLatin: q('guidedFocusLatin'),
+    guidedMeaning: q('guidedFocusMeaning'),
+    guidedTapBtn: q('guidedFocusTapBtn'),
+    guidedCountEl: q('guidedFocusCount'),
+    guidedPrevBtn: q('guidedFocusPrevBtn'),
+    guidedNextBtn: q('guidedFocusNextBtn'),
 
     dzikirCategories: q('dzikirCategories'),
     dzikirList: q('dzikirList'),
@@ -534,6 +561,66 @@ export function initDzikirView({ onDuaUpdated = null } = {}) {
     duaTextInput: q('duaTextInput'),
     duaVaultList: q('duaVaultList'),
   };
+
+  function syncAmbientButtons() {
+    const active = isAmbientPlaying();
+    [el.focusTasbihRainBtn, el.guidedRainBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+      btn.textContent = active ? '🌧 Hujan On' : '🌧 Hujan';
+    });
+  }
+
+  function renderGuidedStep() {
+    if (!guidedItems.length || !el.guidedOverlay) return;
+    const item = guidedItems[guidedStepIdx];
+    const total = guidedItems.length;
+    const pct = Math.round(((guidedStepIdx + (guidedStepCount >= item.repeat ? 1 : 0)) / total) * 100);
+    if (el.guidedTitleEl) el.guidedTitleEl.textContent = guidedTitle;
+    if (el.guidedStepLabel) el.guidedStepLabel.textContent = `${item.title} · ${guidedStepIdx + 1} / ${total}`;
+    if (el.guidedProgressBar) el.guidedProgressBar.style.width = `${Math.min(100, pct)}%`;
+    if (el.guidedArabic) el.guidedArabic.textContent = item.arabic;
+    if (el.guidedLatin) el.guidedLatin.textContent = item.latin || '';
+    if (el.guidedMeaning) el.guidedMeaning.textContent = item.meaning || '';
+    if (el.guidedCountEl) el.guidedCountEl.textContent = `${guidedStepCount} / ${item.repeat}×`;
+    if (el.guidedPrevBtn) el.guidedPrevBtn.disabled = guidedStepIdx <= 0;
+    if (el.guidedNextBtn) el.guidedNextBtn.disabled = guidedStepIdx >= total - 1;
+    syncAmbientButtons();
+  }
+
+  async function openGuidedFocus(title, items) {
+    if (!el.guidedOverlay || !items.length) return;
+    stopArabicSpeech();
+    guidedTitle = title;
+    guidedItems = items;
+    guidedStepIdx = 0;
+    guidedStepCount = 0;
+    el.guidedOverlay.hidden = false;
+    renderGuidedStep();
+    playSwitch();
+    if ('wakeLock' in navigator) {
+      try {
+        guidedWakeLock = await navigator.wakeLock.request('screen');
+      } catch {
+        guidedWakeLock = null;
+      }
+    }
+  }
+
+  async function closeGuidedFocus() {
+    if (!el.guidedOverlay) return;
+    el.guidedOverlay.hidden = true;
+    playSwitch();
+    if (guidedWakeLock) {
+      try {
+        await guidedWakeLock.release();
+      } catch {
+        // Ignore release errors.
+      }
+      guidedWakeLock = null;
+    }
+  }
 
   if (!initialized) {
     initialized = true;
@@ -570,8 +657,92 @@ export function initDzikirView({ onDuaUpdated = null } = {}) {
 
     if (el.openFocusTasbihBtn && el.focusOverlay) {
       el.openFocusTasbihBtn.addEventListener('click', () => {
+        syncAmbientButtons();
         el.focusOverlay.hidden = false;
         playSwitch();
+      });
+    }
+
+    if (el.focusTasbihRainBtn) {
+      el.focusTasbihRainBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleAmbientRain();
+        syncAmbientButtons();
+      });
+    }
+
+    if (el.guidedRainBtn) {
+      el.guidedRainBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleAmbientRain();
+        syncAmbientButtons();
+      });
+    }
+
+    if (el.startAfterPrayerFocusBtn) {
+      el.startAfterPrayerFocusBtn.addEventListener('click', () => {
+        openGuidedFocus('Dzikir Setelah Salat', DZIKIR_AFTER_PRAYER);
+      });
+    }
+
+    if (el.startMorningDzikirFocusBtn) {
+      el.startMorningDzikirFocusBtn.addEventListener('click', () => {
+        openGuidedFocus('Dzikir Pagi & Petang', DZIKIR_MORNING_EVENING);
+      });
+    }
+
+    if (el.closeGuidedBtn) {
+      el.closeGuidedBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeGuidedFocus();
+      });
+    }
+
+    if (el.guidedTapBtn) {
+      el.guidedTapBtn.addEventListener('click', (e) => {
+        if (!guidedItems.length) return;
+        const item = guidedItems[guidedStepIdx];
+        spawnTasbihRipple(e, el.guidedTapBtn);
+        guidedStepCount += 1;
+        if (guidedStepCount >= item.repeat) {
+          playChime();
+          vibrateMilestone();
+          if (guidedStepIdx < guidedItems.length - 1) {
+            window.setTimeout(() => {
+              guidedStepIdx += 1;
+              guidedStepCount = 0;
+              renderGuidedStep();
+            }, 260);
+          } else {
+            guidedStepCount = item.repeat;
+          }
+        } else {
+          playBeadClick();
+          vibrateTap();
+        }
+        renderGuidedStep();
+      });
+    }
+
+    if (el.guidedPrevBtn) {
+      el.guidedPrevBtn.addEventListener('click', () => {
+        if (guidedStepIdx > 0) {
+          guidedStepIdx -= 1;
+          guidedStepCount = 0;
+          playSwitch();
+          renderGuidedStep();
+        }
+      });
+    }
+
+    if (el.guidedNextBtn) {
+      el.guidedNextBtn.addEventListener('click', () => {
+        if (guidedStepIdx < guidedItems.length - 1) {
+          guidedStepIdx += 1;
+          guidedStepCount = 0;
+          playSwitch();
+          renderGuidedStep();
+        }
       });
     }
 
@@ -581,14 +752,19 @@ export function initDzikirView({ onDuaUpdated = null } = {}) {
         el.focusOverlay.hidden = true;
         playSwitch();
       });
+    }
 
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !el.focusOverlay.hidden) {
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        if (el.focusOverlay && !el.focusOverlay.hidden) {
           el.focusOverlay.hidden = true;
           playSwitch();
         }
-      });
-    }
+        if (el.guidedOverlay && !el.guidedOverlay.hidden) {
+          closeGuidedFocus();
+        }
+      }
+    });
 
     if (el.focusTapPad) {
       el.focusTapPad.addEventListener('click', (e) => handleTasbihTap(e, el.focusTapPad));

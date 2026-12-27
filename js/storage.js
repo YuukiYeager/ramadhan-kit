@@ -31,6 +31,11 @@ const KEYS = {
   pinHash: 'rk_pin_hash_v1',
   notifications: 'rk_notifications_v1',
   imsakiyahCache: 'rk_imsakiyah_cache_v1',
+  themeMode: 'rk_theme_mode_v1',
+  ramadhanStartDate: 'rk_ramadhan_start_date_v1',
+  quranSurahListCache: 'rk_quran_surah_list_v1',
+  quranSurahDetailCache: 'rk_quran_surah_detail_v1',
+  quranLastSurah: 'rk_quran_last_surah_v1',
 };
 
 /**
@@ -678,4 +683,98 @@ export function importAllData(payload) {
     return { ok: false, count };
   }
   return { ok: count > 0, count };
+}
+
+/* ---- Phase 6: Theme Mode (auto/day/night), Ramadhan Start Date & Quran Cache ---- */
+
+export function getThemeMode() {
+  try {
+    const saved = window.localStorage.getItem(KEYS.themeMode);
+    if (saved === 'auto' || saved === 'day' || saved === 'night') return saved;
+    const legacy = window.localStorage.getItem(KEYS.theme);
+    return legacy === 'night' ? 'night' : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+export function setThemeMode(mode) {
+  const safe = ['auto', 'day', 'night'].includes(mode) ? mode : 'auto';
+  try {
+    window.localStorage.setItem(KEYS.themeMode, safe);
+  } catch {
+    // Ignore storage errors.
+  }
+  return safe;
+}
+
+export function getRamadhanStartDate() {
+  try {
+    const val = window.localStorage.getItem(KEYS.ramadhanStartDate);
+    return val && /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setRamadhanStartDate(dateStr) {
+  try {
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      window.localStorage.removeItem(KEYS.ramadhanStartDate);
+      return null;
+    }
+    window.localStorage.setItem(KEYS.ramadhanStartDate, dateStr);
+    return dateStr;
+  } catch {
+    return null;
+  }
+}
+
+export function getCachedSurahList() {
+  const list = readJson(KEYS.quranSurahListCache, null);
+  return Array.isArray(list) && list.length > 0 ? list : null;
+}
+
+export function setCachedSurahList(list) {
+  if (Array.isArray(list) && list.length > 0) {
+    writeJson(KEYS.quranSurahListCache, list);
+  }
+}
+
+export function getCachedSurahDetail(nomor) {
+  const cache = readJson(KEYS.quranSurahDetailCache, {});
+  return cache?.[String(nomor)] || null;
+}
+
+export function setCachedSurahDetail(nomor, data) {
+  if (!data || !nomor) return;
+  const cache = readJson(KEYS.quranSurahDetailCache, {});
+  const keys = Object.keys(cache);
+  if (keys.length >= 5 && !cache[String(nomor)]) {
+    keys.slice(0, keys.length - 4).forEach((k) => delete cache[k]);
+  }
+  cache[String(nomor)] = data;
+  writeJson(KEYS.quranSurahDetailCache, cache);
+}
+
+export function getQuranLastSurah() {
+  const saved = readJson(KEYS.quranLastSurah, null);
+  if (saved && Number(saved.number) > 0) {
+    return {
+      number: Math.min(114, Math.max(1, Number(saved.number))),
+      name: String(saved.name || 'Al-Fatihah'),
+      ayah: Math.max(1, Number(saved.ayah) || 1),
+    };
+  }
+  return null;
+}
+
+export function setQuranLastSurah({ number, name, ayah = 1 }) {
+  const next = {
+    number: Math.min(114, Math.max(1, Number(number) || 1)),
+    name: String(name || 'Al-Fatihah'),
+    ayah: Math.max(1, Number(ayah) || 1),
+  };
+  writeJson(KEYS.quranLastSurah, next);
+  return next;
 }

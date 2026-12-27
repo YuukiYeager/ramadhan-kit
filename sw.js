@@ -1,20 +1,22 @@
 /**
- * Minimal offline-first Service Worker for Ramadhan Kit.
- * Cache-first for local app shell, network-first with cache fallback for external requests.
+ * Offline-first Service Worker for Ramadhan Kit (Stale-While-Revalidate).
+ * Instant offline loading with seamless background updates.
  */
 
-const CACHE_NAME = 'ramadhan-kit-v5';
+const CACHE_NAME = 'ramadhan-kit-v6';
 const APP_SHELL = [
   './',
   './index.html',
   './css/styles.css',
   './manifest.json',
+  './og-image.svg',
   './js/app.js',
   './js/data.js',
   './js/storage.js',
   './js/prayerApi.js',
   './js/audio.js',
   './js/shareCard.js',
+  './js/quranView.js',
   './js/dzikirView.js',
   './js/toolkit.js',
   './js/settingsModal.js',
@@ -49,25 +51,26 @@ self.addEventListener('fetch', (event) => {
   const isSameOrigin = url.origin === self.location.origin;
 
   if (isSameOrigin) {
-    // Cache-first for app shell
+    // Stale-While-Revalidate for app shell
     event.respondWith(
-      caches.match(request).then((cached) => {
-        if (cached) return cached;
-        return fetch(request)
-          .then((response) => {
-            if (response && response.status === 200) {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          })
-          .catch(() => caches.match('./index.html'));
-      })
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(request).then((cached) => {
+          const networkFetch = fetch(request)
+            .then((response) => {
+              if (response && response.status === 200) {
+                cache.put(request, response.clone());
+              }
+              return response;
+            })
+            .catch(() => cached || caches.match('./index.html'));
+          return cached || networkFetch;
+        })
+      )
     );
     return;
   }
 
-  // Network-first with cache fallback for fonts / API
+  // Network-first with cache fallback for API & fonts
   event.respondWith(
     fetch(request)
       .then((response) => {

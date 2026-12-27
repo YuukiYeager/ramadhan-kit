@@ -42,6 +42,7 @@ function renderCardCanvas({
   quoteText = '',
   quoteSource = '',
   senderName = '',
+  totalSadaqahDays = 0,
   isNightTheme = false,
 } = {}) {
   const width = 1080;
@@ -103,12 +104,19 @@ function renderCardCanvas({
     progress: 'CATATAN PERJALANAN IBADAH',
     quote: 'PENGINGAT HARI INI',
     eid: 'IDUL FITRI 1448 H',
+    wrapped: 'RAMADHAN WRAPPED 1448 H',
   };
   ctx.fillText(eyebrowMap[cardType] || eyebrowMap.progress, width / 2, headerY);
 
   ctx.fillStyle = '#FAF7F0';
   ctx.font = '800 72px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(cardType === 'eid' ? 'Selamat Lebaran' : 'Ramadhan Kit', width / 2, headerY + 88);
+  const titleText =
+    cardType === 'eid'
+      ? 'Selamat Lebaran'
+      : cardType === 'wrapped'
+        ? 'Kilas Ramadhan'
+        : 'Ramadhan Kit';
+  ctx.fillText(titleText, width / 2, headerY + 88);
 
   ctx.fillStyle = 'rgba(250, 247, 240, 0.82)';
   ctx.font = '600 34px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -180,6 +188,38 @@ function renderCardCanvas({
       ctx.font = '800 42px "Plus Jakarta Sans", system-ui, sans-serif';
       ctx.fillText(senderName.trim().slice(0, 32), width / 2, cardY + cardH - 108);
     }
+  } else if (cardType === 'wrapped') {
+    const safeDays = Math.max(0, Math.min(30, Math.round(activeDays)));
+    const topOff = isStory ? 60 : 0;
+
+    ctx.fillStyle = palette.accent;
+    ctx.font = '700 28px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText('RINGKASAN KEBAIKANMU', width / 2, cardY + 95 + topOff);
+
+    const rows = [
+      { value: `${safeDays} / 30`, label: 'Hari Ramadhan Terisi', color: palette.primary },
+      { value: `${totalQuranPages} hal`, label: 'Al-Qur’an Dibaca', color: palette.accent },
+      { value: `${totalHabitsCompleted}`, label: 'Micro-Habits Selesai', color: palette.primary },
+      { value: `${totalSadaqahDays} hari`, label: 'Sedekah & Kebaikan', color: palette.accent },
+    ];
+
+    rows.forEach((item, idx) => {
+      const y = cardY + 215 + topOff + idx * 125;
+      ctx.fillStyle = item.color;
+      ctx.font = '800 64px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(item.value, width / 2, y);
+      ctx.fillStyle = palette.muted;
+      ctx.font = '600 26px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(item.label, width / 2, y + 36);
+    });
+
+    ctx.fillStyle = palette.muted;
+    ctx.font = '500 25px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(
+      '“Semoga kebaikan ini terus berlanjut di bulan-bulan berikutnya.”',
+      width / 2,
+      cardY + cardH - 72
+    );
   } else {
     // Progress summary card
     const safeDays = Math.max(0, Math.min(30, Math.round(activeDays)));

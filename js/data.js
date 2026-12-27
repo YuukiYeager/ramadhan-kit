@@ -505,3 +505,206 @@ export const ZAKAT_FITRAH_NIAT = {
   latin: 'Nawaitu an ukhrija zakātal-fithri ‘an nafsī fardhan lillāhi ta‘ālā.',
   meaning: 'Aku berniat mengeluarkan zakat fitrah untuk diriku sendiri fardhu karena Allah Ta’ala.',
 };
+
+/* ---- Phase 6: Al-Qur'an Digital Fallback, Guided Focus Dzikir & Guides ---- */
+
+export const OFFLINE_SURAHS = {
+  1: {
+    nomor: 1,
+    nama: 'الفاتحة',
+    namaLatin: 'Al-Fatihah',
+    arti: 'Pembukaan',
+    jumlahAyat: 7,
+    tempatTurun: 'Mekah',
+    ayat: [
+      { nomorAyat: 1, teksArab: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ', teksLatin: 'Bismillāhir-raḥmānir-raḥīm.', teksIndonesia: 'Dengan nama Allah Yang Maha Pengasih lagi Maha Penyayang.' },
+      { nomorAyat: 2, teksArab: 'اَلْحَمْدُ لِلّٰهِ رَبِّ الْعٰلَمِيْنَۙ', teksLatin: 'Al-ḥamdu lillāhi rabbil-‘ālamīn.', teksIndonesia: 'Segala puji bagi Allah, Tuhan semesta alam.' },
+      { nomorAyat: 3, teksArab: 'الرَّحْمٰنِ الرَّحِيْمِۙ', teksLatin: 'Ar-raḥmānir-raḥīm.', teksIndonesia: 'Yang Maha Pengasih lagi Maha Penyayang.' },
+      { nomorAyat: 4, teksArab: 'مٰلِكِ يَوْمِ الدِّيْنِۗ', teksLatin: 'Māliki yaumid-dīn.', teksIndonesia: 'Pemilik hari Pembalasan.' },
+      { nomorAyat: 5, teksArab: 'اِيَّاكَ نَعْبُدُ وَاِيَّاكَ نَسْتَعِيْنُۗ', teksLatin: 'Iyyāka na‘budu wa iyyāka nasta‘īn.', teksIndonesia: 'Hanya kepada Engkaulah kami menyembah dan hanya kepada Engkaulah kami memohon pertolongan.' },
+      { nomorAyat: 6, teksArab: 'اِهْدِنَا الصِّرَاطَ الْمُسْتَقِيْمَۙ', teksLatin: 'Ihdinaṣ-ṣirāṭal-mustaqīm.', teksIndonesia: 'Bimbinglah kami ke jalan yang lurus.' },
+      { nomorAyat: 7, teksArab: 'صِرَاطَ الَّذِيْنَ اَنْعَمْتَ عَلَيْهِمْ ەۙ غَيْرِ الْمَغْضُوْبِ عَلَيْهِمْ وَلَا الضَّاۤلِّيْنَ', teksLatin: 'Ṣirāṭallażīna an‘amta ‘alaihim gairil-magḍūbi ‘alaihim wa laḍ-ḍāllīn.', teksIndonesia: '(Yaitu) jalan orang-orang yang telah Engkau beri nikmat, bukan jalan mereka yang dimurkai dan bukan jalan mereka yang sesat.' },
+    ],
+    audioFull: {},
+  },
+  112: {
+    nomor: 112,
+    nama: 'الإخلاص',
+    namaLatin: 'Al-Ikhlas',
+    arti: 'Ikhlas',
+    jumlahAyat: 4,
+    tempatTurun: 'Mekah',
+    ayat: [
+      { nomorAyat: 1, teksArab: 'قُلْ هُوَ اللّٰهُ اَحَدٌۚ', teksLatin: 'Qul huwallāhu aḥad.', teksIndonesia: 'Katakanlah (Nabi Muhammad), “Dialah Allah Yang Maha Esa.' },
+      { nomorAyat: 2, teksArab: 'اَللّٰهُ الصَّمَدُۚ', teksLatin: 'Allāhuṣ-ṣamad.', teksIndonesia: 'Allah tempat meminta segala sesuatu.' },
+      { nomorAyat: 3, teksArab: 'لَمْ يَلِدْ وَلَمْ يُوْلَدْۙ', teksLatin: 'Lam yalid wa lam yūlad.', teksIndonesia: 'Dia tidak beranak dan tidak pula diperanakkan,' },
+      { nomorAyat: 4, teksArab: 'وَلَمْ يَكُنْ لَّهٗ كُفُوًا اَحَدٌ', teksLatin: 'Wa lam yakul lahū kufuwan aḥad.', teksIndonesia: 'serta tidak ada sesuatu pun yang setara dengan-Nya.”' },
+    ],
+    audioFull: {},
+  },
+  113: {
+    nomor: 113,
+    nama: 'الفلق',
+    namaLatin: 'Al-Falaq',
+    arti: 'Waktu Subuh',
+    jumlahAyat: 5,
+    tempatTurun: 'Mekah',
+    ayat: [
+      { nomorAyat: 1, teksArab: 'قُلْ اَعُوْذُ بِرَبِّ الْفَلَقِۙ', teksLatin: 'Qul a‘ūżu birabbil-falaq.', teksIndonesia: 'Katakanlah, “Aku berlindung kepada Tuhan yang menguasai fajar (subuh),' },
+      { nomorAyat: 2, teksArab: 'مِنْ شَرِّ مَا خَلَقَۙ', teksLatin: 'Min syarri mā khalaq.', teksIndonesia: 'dari kejahatan makhluk yang Dia ciptakan,' },
+      { nomorAyat: 3, teksArab: 'وَمِنْ شَرِّ غَاسِقٍ اِذَا وَقَبَۙ', teksLatin: 'Wa min syarri gāsiqin iżā waqab.', teksIndonesia: 'dari kejahatan malam apabila telah gelap gulita,' },
+      { nomorAyat: 4, teksArab: 'وَمِنْ شَرِّ النَّفّٰثٰتِ فِى الْعُقَدِۙ', teksLatin: 'Wa min syarrin-naffāṡāti fil-‘uqad.', teksIndonesia: 'dari kejahatan perempuan-perempuan penyihir yang meniup pada buhul-buhul,' },
+      { nomorAyat: 5, teksArab: 'وَمِنْ شَرِّ حَاسِدٍ اِذَا حَسَدَ', teksLatin: 'Wa min syarri ḥāsidin iżā ḥasad.', teksIndonesia: 'dan dari kejahatan orang yang dengki apabila dia dengki.”' },
+    ],
+    audioFull: {},
+  },
+  114: {
+    nomor: 114,
+    nama: 'الناس',
+    namaLatin: 'An-Nas',
+    arti: 'Manusia',
+    jumlahAyat: 6,
+    tempatTurun: 'Mekah',
+    ayat: [
+      { nomorAyat: 1, teksArab: 'قُلْ اَعُوْذُ بِرَبِّ النَّاسِۙ', teksLatin: 'Qul a‘ūżu birabbin-nās.', teksIndonesia: 'Katakanlah, “Aku berlindung kepada Tuhannya manusia,' },
+      { nomorAyat: 2, teksArab: 'مَلِكِ النَّاسِۙ', teksLatin: 'Malikin-nās.', teksIndonesia: 'Raja manusia,' },
+      { nomorAyat: 3, teksArab: 'اِلٰهِ النَّاسِۙ', teksLatin: 'Ilāhin-nās.', teksIndonesia: 'Sembahan manusia,' },
+      { nomorAyat: 4, teksArab: 'مِنْ شَرِّ الْوَسْوَاسِ ەۙ الْخَنَّاسِۖ', teksLatin: 'Min syarril-waswāsil-khannās.', teksIndonesia: 'dari kejahatan bisikan setan yang bersembunyi,' },
+      { nomorAyat: 5, teksArab: 'الَّذِيْ يُوَسْوِسُ فِيْ صُدُوْرِ النَّاسِۙ', teksLatin: 'Allażī yuwaswisu fī ṣudūrin-nās.', teksIndonesia: 'yang membisikkan kejahatan ke dalam dada manusia,' },
+      { nomorAyat: 6, teksArab: 'مِنَ الْجِنَّةِ وَالنَّاسِ', teksLatin: 'Minal jinnati wan-nās.', teksIndonesia: 'dari golongan jin dan manusia.”' },
+    ],
+    audioFull: {},
+  },
+};
+
+export const DZIKIR_AFTER_PRAYER = [
+  {
+    title: 'Istighfar',
+    repeat: 3,
+    arabic: 'أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ',
+    latin: 'Astaghfirullāhal-‘aẓīm.',
+    meaning: 'Aku memohon ampun kepada Allah Yang Maha Agung.',
+  },
+  {
+    title: 'Allahumma Antas-Salam',
+    repeat: 1,
+    arabic: 'اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ',
+    latin: 'Allāhumma antas-salām wa minkas-salām tabārakta yā dzal-jalāli wal-ikrām.',
+    meaning: 'Ya Allah, Engkaulah Maha Sejahtera, dari-Mu kesejahteraan, Mahasuci Engkau pemilik keagungan dan kemuliaan.',
+  },
+  {
+    title: 'Ayat Kursi',
+    repeat: 1,
+    arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ',
+    latin: 'Allāhu lā ilāha illā huwal-ḥayyul-qayyūm, lā ta’khudzuhū sinatuw wa lā naum.',
+    meaning: 'Allah, tidak ada tuhan selain Dia, Yang Mahahidup lagi terus-menerus mengurus (makhluk-Nya).',
+  },
+  {
+    title: 'Subhanallah',
+    repeat: 33,
+    arabic: 'سُبْحَانَ اللَّهِ',
+    latin: 'Subḥānallāh.',
+    meaning: 'Mahasuci Allah.',
+  },
+  {
+    title: 'Alhamdulillah',
+    repeat: 33,
+    arabic: 'الْحَمْدُ لِلَّهِ',
+    latin: 'Alḥamdulillāh.',
+    meaning: 'Segala puji bagi Allah.',
+  },
+  {
+    title: 'Allahu Akbar',
+    repeat: 33,
+    arabic: 'اللَّهُ أَكْبَرُ',
+    latin: 'Allāhu akbar.',
+    meaning: 'Allah Maha Besar.',
+  },
+  {
+    title: 'Tahlil Penutup',
+    repeat: 1,
+    arabic: 'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+    latin: 'Lā ilāha illallāhu waḥdahū lā syarīka lah, lahul-mulku wa lahul-ḥamdu wa huwa ‘alā kulli syai’in qadīr.',
+    meaning: 'Tiada tuhan selain Allah Yang Maha Esa, milik-Nya kerajaan dan pujian, dan Dia Mahakuasa atas segala sesuatu.',
+  },
+];
+
+export const DZIKIR_MORNING_EVENING = [
+  {
+    title: 'Ayat Kursi',
+    repeat: 1,
+    arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ',
+    latin: 'Allāhu lā ilāha illā huwal-ḥayyul-qayyūm, lā ta’khudzuhū sinatuw wa lā naum, lahū mā fis-samāwāti wa mā fil-ardh.',
+    meaning: 'Allah, tidak ada tuhan selain Dia, Yang Mahahidup lagi terus-menerus mengurus (makhluk-Nya).',
+  },
+  {
+    title: 'Surah Al-Ikhlas',
+    repeat: 3,
+    arabic: 'قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ',
+    latin: 'Qul huwallāhu aḥad. Allāhuṣ-ṣamad. Lam yalid wa lam yūlad. Wa lam yakul lahū kufuwan aḥad.',
+    meaning: 'Katakanlah: Dialah Allah Yang Maha Esa, tempat bergantung segala sesuatu.',
+  },
+  {
+    title: 'Surah Al-Falaq',
+    repeat: 3,
+    arabic: 'قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِنْ شَرِّ مَا خَلَقَ',
+    latin: 'Qul a‘ūżu birabbil-falaq, min syarri mā khalaq…',
+    meaning: 'Aku berlindung kepada Tuhan yang menguasai fajar dari kejahatan makhluk yang Dia ciptakan.',
+  },
+  {
+    title: 'Surah An-Nas',
+    repeat: 3,
+    arabic: 'قُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَٰهِ النَّاسِ',
+    latin: 'Qul a‘ūżu birabbin-nās, malikin-nās, ilāhin-nās…',
+    meaning: 'Aku berlindung kepada Tuhannya manusia, Raja manusia, Sembahan manusia.',
+  },
+  {
+    title: 'Sayyidul Istighfar',
+    repeat: 1,
+    arabic: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ خَلَقْتَنِي وَأَنَا عَبْدُكَ أَسْتَغْفِرُكَ فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
+    latin: 'Allāhumma anta rabbī lā ilāha illā anta khalaqtanī wa ana ‘abduka, astaghfiruka fa innahū lā yaghfirudz-dzunūba illā ant.',
+    meaning: 'Ya Allah, Engkau Tuhanku, tiada tuhan selain Engkau. Ampunilah aku karena tiada yang mengampuni dosa selain Engkau.',
+  },
+  {
+    title: 'Tasbih & Tahmid',
+    repeat: 33,
+    arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
+    latin: 'Subḥānallāhi wa biḥamdih.',
+    meaning: 'Mahasuci Allah dan segala puji bagi-Nya.',
+  },
+];
+
+export const WORSHIP_GUIDES = [
+  {
+    id: 'guide-tarawih',
+    title: 'Salat Tarawih & Witir',
+    summary: 'Dikerjakan malam hari setelah Isya hingga menjelang Subuh.',
+    steps: [
+      'Umum dikerjakan 8 rakaat + 3 Witir (11 rakaat) atau 20 rakaat + 3 Witir (23 rakaat).',
+      'Dikerjakan 2 rakaat salam (berjamaah di masjid atau sendiri di rumah).',
+      'Ditutup dengan salat Witir berjumlah ganjil (1 atau 3 rakaat).',
+      'Seusai Witir disunnahkan membaca “Subḥānal-malikil-quddūs” sebanyak 3×.',
+    ],
+  },
+  {
+    id: 'guide-eid',
+    title: 'Salat Idul Fitri',
+    summary: 'Dua rakaat tanpa adzan & iqamah pada pagi 1 Syawal.',
+    steps: [
+      'Rakaat pertama: Takbiratul ihram, lalu 7× takbir tambahan sebelum membaca Al-Fatihah & surah.',
+      'Rakaat kedua: 5× takbir tambahan setelah takbir bangkit dari sujud sebelum Al-Fatihah.',
+      'Di antara takbir disunnahkan membaca: “Subḥānallāh wal-ḥamdulillāh wa lā ilāha illallāh wallāhu akbar”.',
+      'Seusai salam, dengarkan khutbah Idul Fitri dengan tenang.',
+    ],
+  },
+  {
+    id: 'guide-itikaf',
+    title: 'Panduan Singkat I’tikaf',
+    summary: 'Berdiam diri di masjid untuk fokus beribadah pada 10 malam terakhir.',
+    steps: [
+      'Niat i’tikaf karena Allah Ta’ala saat memasuki masjid.',
+      'Isi waktu dengan salat sunnah, membaca Al-Qur’an, dzikir, dan doa Lailatul Qadar.',
+      'Jaga ketenangan, batasi penggunaan ponsel, dan tetap jaga kebersihan masjid.',
+    ],
+  },
+];

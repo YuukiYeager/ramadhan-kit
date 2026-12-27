@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14532D" />
+      <stop offset="100%" stop-color="#0B2E1A" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <circle cx="1020" cy="140" r="190" fill="#F59E0B" opacity="0.14" />
+  <circle cx="160" cy="520" r="220" fill="#FBBF24" opacity="0.1" />
+  <g transform="translate(120, 185)">
+    <rect width="92" height="92" rx="24" fill="rgba(255,255,255,0.12)" stroke="rgba(251,191,36,0.45)" stroke-width="2" />
+    <path d="M62 56a20 20 0 1 1-21-28 15 15 0 0 0 21 28z" fill="#FBBF24" />
+  </g>
+  <text x="120" y="348" fill="#FBBF24" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" letter-spacing="3">
+    PENDAMPING IBADAH HARIAN · 100% BEBAS IKLAN
+  </text>
+  <text x="120" y="428" fill="#FAF7F0" font-family="system-ui, -apple-system, sans-serif" font-size="76" font-weight="800">
+    Ramadhan Kit
+  </text>
+  <text x="120" y="490" fill="rgba(250,247,240,0.82)" font-family="system-ui, -apple-system, sans-serif" font-size="29" font-weight="500">
+    Jadwal Salat • Al-Qur’an &amp; Mode Fokus • Dzikir • Zakat • Kiblat • Peta 30 Hari
+  </text>
+  <text x="120" y="555" fill="#FBBF24" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="600">
+    Ringan · Offline-First · Zero-Login
+  </text>
+</svg>
