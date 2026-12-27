@@ -1518,6 +1518,11 @@ body.theme-night .tasbih-ripple {
   }
 }
 
+/* Ensure HTML hidden attribute always overrides flex/grid display rules */
+[hidden] {
+  display: none !important;
+}
+
 /* Final polish: prevent horizontal overflow & full-width share button */
 html,
 body {

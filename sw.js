@@ -3,7 +3,7 @@
  * Instant offline loading with seamless background updates.
  */
 
-const CACHE_NAME = 'ramadhan-kit-v7';
+const CACHE_NAME = 'ramadhan-kit-v8';
 const APP_SHELL = [
   './',
   './index.html',
