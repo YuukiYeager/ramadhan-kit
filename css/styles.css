@@ -2559,13 +2559,24 @@ body.theme-senja {
 }
 
 /* Al-Qur'an Digital Reader */
+#quranListView,
+#quranReaderView {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#quranListView[hidden],
+#quranReaderView[hidden] {
+  display: none;
+}
+
 .last-read-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 12px 14px;
-  margin-bottom: 12px;
   border-radius: var(--radius-md);
   background-color: var(--primary-soft);
   border: 1px solid var(--primary);
@@ -2579,7 +2590,7 @@ body.theme-senja {
 }
 
 .quran-search-wrap {
-  margin-bottom: 12px;
+  margin-bottom: 0;
 }
 
 .surah-list {
