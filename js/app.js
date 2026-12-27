@@ -1,5 +1,8 @@
 /**
  * Ramadhan Kit — Main application controller (ES6 module, zero dependencies).
+ * Orchestrates Hero countdown, Worship Cockpit, Khatam, Hydration 2-4-2,
+ * Sadaqah Jar, Quick Dua Preview, 4-Tab Nav, Lantern Grid, Share Studio,
+ * browser reminders, and offline Service Worker registration.
  */
 
 import {
@@ -7,9 +10,11 @@ import {
   QURAN_TARGETS,
   QURAN_TOTAL_PAGES,
   WORSHIP_PHASES,
-  DZIKIR_CARDS,
-  TASBIH_TARGETS,
+  UZUR_HABITS,
+  LOW_ENERGY_IDS,
   LAST_TEN_NIGHTS_HIGHLIGHTS,
+  SADAQAH_IDEAS,
+  DAILY_QUOTES,
 } from './data.js';
 import {
   getTodayKey,
@@ -19,8 +24,9 @@ import {
   setQuranPages,
   getQuranTarget,
   setQuranTarget,
+  getQuranBookmark,
+  setQuranBookmark,
   getLocation,
-  setLocation,
   getTheme,
   setTheme,
   getAudioMuted,
@@ -29,41 +35,78 @@ import {
   setLastTenMode,
   getMuhasabah,
   setMuhasabah,
-  getTasbihState,
-  setTasbihState,
+  getUzurMode,
+  setUzurMode,
+  getLowEnergyMode,
+  setLowEnergyMode,
+  getCustomHabits,
+  addCustomHabit,
+  deleteCustomHabit,
+  getHydration,
+  setHydration,
+  getSadaqah,
+  setSadaqah,
+  syncQadhaWithUzur,
+  getPrayerOffsets,
+  getNotificationsEnabled,
   getAllProgressSummary,
 } from './storage.js';
 import {
   fetchPrayerTimes,
+  fetchPrayerTimesByCoords,
+  applyMinuteOffsets,
   getCountdownState,
   getNextPrayerKey,
   detectActivePhaseId,
+  timeToDate,
 } from './prayerApi.js';
 import {
   setMuted as setAudioMutedState,
-  playBeadClick,
   playChime,
   playSwitch,
-  speakArabic,
   stopArabicSpeech,
 } from './audio.js';
-import { downloadProgressCard } from './shareCard.js';
+import { shareOrDownloadCard, downloadProgressCard } from './shareCard.js';
+import {
+  initDzikirView,
+  refreshDzikirDay,
+  getTopPersonalDuas,
+  openDzikirSubTab,
+} from './dzikirView.js';
+import {
+  initToolkit,
+  syncToolkitLocation,
+  refreshQadhaView,
+} from './toolkit.js';
+import {
+  initSettingsModal,
+  openSettingsModal,
+} from './settingsModal.js';
 
 const state = {
   todayKey: getTodayKey(),
   location: getLocation(),
   prayerData: null,
+  rawTimings: null,
+  prayerOffsets: getPrayerOffsets(),
   checkedHabits: getCheckedHabits(),
   quranPages: getQuranPages(),
   quranTarget: getQuranTarget(),
+  quranBookmark: getQuranBookmark(),
   activePhaseId: WORSHIP_PHASES[0].id,
   detectedPhaseId: WORSHIP_PHASES[0].id,
   countdownTimerId: null,
   activeTab: 'hari-ini',
   audioMuted: getAudioMuted(),
   lastTenMode: getLastTenMode(),
+  uzurMode: getUzurMode(),
+  lowEnergyMode: getLowEnergyMode(),
+  hydration: getHydration(),
+  sadaqah: getSadaqah(),
   muhasabahNote: getMuhasabah(),
-  tasbih: getTasbihState(),
+  cardType: 'progress',
+  cardAspect: 'feed',
+  sentNotifKeys: new Set(),
 };
 
 const el = {
@@ -73,7 +116,8 @@ const el = {
   lastTenGrid: document.getElementById('lastTenGrid'),
   muteToggleBtn: document.getElementById('muteToggleBtn'),
   themeToggleBtn: document.getElementById('themeToggleBtn'),
-  openLocationBtn: document.getElementById('openLocationBtn'),
+  openSettingsBtn: document.getElementById('openSettingsBtn'),
+
   locationChip: document.getElementById('locationChip'),
   locationLabel: document.getElementById('locationLabel'),
   hijriDate: document.getElementById('hijriDate'),
@@ -84,6 +128,14 @@ const el = {
   prayerPills: document.getElementById('prayerPills'),
   apiStatusNote: document.getElementById('apiStatusNote'),
 
+  uzurToggleBtn: document.getElementById('uzurToggleBtn'),
+  lowEnergyToggleBtn: document.getElementById('lowEnergyToggleBtn'),
+  uzurNoticeBanner: document.getElementById('uzurNoticeBanner'),
+
+  quickDuaCard: document.getElementById('quickDuaCard'),
+  quickDuaList: document.getElementById('quickDuaList'),
+  openAllDuasBtn: document.getElementById('openAllDuasBtn'),
+
   overallProgressPill: document.getElementById('overallProgressPill'),
   phasePills: document.getElementById('phasePills'),
   phaseTitle: document.getElementById('phaseTitle'),
@@ -91,6 +143,9 @@ const el = {
   phaseArabic: document.getElementById('phaseArabic'),
   phaseSubtitle: document.getElementById('phaseSubtitle'),
   habitList: document.getElementById('habitList'),
+  addHabitForm: document.getElementById('addHabitForm'),
+  newHabitTitleInput: document.getElementById('newHabitTitleInput'),
+  newHabitDurationInput: document.getElementById('newHabitDurationInput'),
 
   targetSelector: document.getElementById('targetSelector'),
   customTargetRow: document.getElementById('customTargetRow'),
@@ -102,45 +157,53 @@ const el = {
   quranProgressBarWrap: document.getElementById('quranProgressBarWrap'),
   quranProgressFill: document.getElementById('quranProgressFill'),
   quranHint: document.getElementById('quranHint'),
+  quranCatchupNote: document.getElementById('quranCatchupNote'),
   addFourPagesBtn: document.getElementById('addFourPagesBtn'),
   addOnePageBtn: document.getElementById('addOnePageBtn'),
   subtractOnePageBtn: document.getElementById('subtractOnePageBtn'),
+  bookmarkSummary: document.getElementById('bookmarkSummary'),
+  bookmarkSurahInput: document.getElementById('bookmarkSurahInput'),
+  bookmarkJuzInput: document.getElementById('bookmarkJuzInput'),
+  bookmarkPageInput: document.getElementById('bookmarkPageInput'),
+  saveBookmarkBtn: document.getElementById('saveBookmarkBtn'),
 
-  locationModal: document.getElementById('locationModal'),
-  closeLocationBtn: document.getElementById('closeLocationBtn'),
-  cancelLocationBtn: document.getElementById('cancelLocationBtn'),
-  locationForm: document.getElementById('locationForm'),
-  cityInput: document.getElementById('cityInput'),
-  countryInput: document.getElementById('countryInput'),
+  hydrationCountLabel: document.getElementById('hydrationCountLabel'),
+  hydrationGrid: document.getElementById('hydrationGrid'),
+
+  sadaqahStatus: document.getElementById('sadaqahStatus'),
+  sadaqahNoteInput: document.getElementById('sadaqahNoteInput'),
+  sadaqahAmountInput: document.getElementById('sadaqahAmountInput'),
+  saveSadaqahBtn: document.getElementById('saveSadaqahBtn'),
+  randomKindnessBtn: document.getElementById('randomKindnessBtn'),
+  kindnessIdeaText: document.getElementById('kindnessIdeaText'),
+
+  muhasabahInput: document.getElementById('muhasabahInput'),
+  muhasabahSaved: document.getElementById('muhasabahSaved'),
 
   tabButtons: Array.from(document.querySelectorAll('.tab-btn')),
   tabPanels: {
     'hari-ini': document.getElementById('tab-hari-ini'),
     dzikir: document.getElementById('tab-dzikir'),
+    alat: document.getElementById('tab-alat'),
     peta: document.getElementById('tab-peta'),
   },
-
-  muhasabahInput: document.getElementById('muhasabahInput'),
-  muhasabahSaved: document.getElementById('muhasabahSaved'),
-
-  tasbihTargets: document.getElementById('tasbihTargets'),
-  tasbihPad: document.getElementById('tasbihPad'),
-  tasbihCount: document.getElementById('tasbihCount'),
-  tasbihGoal: document.getElementById('tasbihGoal'),
-  tasbihHint: document.getElementById('tasbihHint'),
-  tasbihResetBtn: document.getElementById('tasbihResetBtn'),
-
-  dzikirList: document.getElementById('dzikirList'),
-  speechNotice: document.getElementById('speechNotice'),
 
   lanternGrid: document.getElementById('lanternGrid'),
   lanternActiveCount: document.getElementById('lanternActiveCount'),
   totalQuranPagesAll: document.getElementById('totalQuranPagesAll'),
   lanternTodayPct: document.getElementById('lanternTodayPct'),
+  totalSadaqahDays: document.getElementById('totalSadaqahDays'),
+  lanternDayDetail: document.getElementById('lanternDayDetail'),
+
+  cardTypeBtns: Array.from(document.querySelectorAll('[data-card-type]')),
+  cardAspectBtns: Array.from(document.querySelectorAll('[data-card-aspect]')),
+  eidSenderRow: document.getElementById('eidSenderRow'),
+  eidSenderInput: document.getElementById('eidSenderInput'),
   downloadShareCardBtn: document.getElementById('downloadShareCardBtn'),
+  shareNativeCardBtn: document.getElementById('shareNativeCardBtn'),
 };
 
-/* ---- Theme ---- */
+/* ---- Theme, Mute & 10 Malam ---- */
 
 function applyTheme(theme) {
   const isNight = theme === 'night';
@@ -159,6 +222,7 @@ function toggleTheme() {
     state.lastTenMode = false;
     setLastTenMode(false);
     renderLastTenMode();
+    renderQuickDuaPreview();
   }
   playSwitch();
 }
@@ -201,6 +265,7 @@ function toggleLastTenMode() {
     setTheme('night');
   }
   renderLastTenMode();
+  renderQuickDuaPreview();
   playSwitch();
 }
 
@@ -234,9 +299,7 @@ function renderPrayerPills() {
     const item = document.createElement('div');
     item.className = 'prayer-pill';
     item.setAttribute('role', 'listitem');
-    if (pill.key === nextKey) {
-      item.classList.add('is-next');
-    }
+    if (pill.key === nextKey) item.classList.add('is-next');
 
     const nameSpan = document.createElement('span');
     nameSpan.className = 'prayer-pill-name';
@@ -251,47 +314,99 @@ function renderPrayerPills() {
   });
 }
 
+function maybeTriggerReminder(timings, now) {
+  if (!getNotificationsEnabled()) return;
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+
+  const targets = [
+    { key: 'Imsak', label: '10 menit lagi menuju waktu Imsak.' },
+    { key: 'Maghrib', label: '10 menit lagi menuju waktu berbuka (Maghrib).' },
+  ];
+
+  targets.forEach(({ key, label }) => {
+    const notifKey = `${state.todayKey}-${key}`;
+    if (state.sentNotifKeys.has(notifKey)) return;
+    const t = timeToDate(timings[key], now, 0);
+    const diffMin = (t.getTime() - now.getTime()) / 60000;
+    if (diffMin > 0 && diffMin <= 10) {
+      state.sentNotifKeys.add(notifKey);
+      try {
+        new Notification('Ramadhan Kit', { body: label });
+      } catch {
+        // Ignore notification errors in restricted contexts.
+      }
+    }
+  });
+}
+
 function renderCountdownTick() {
   if (!state.prayerData?.timings) return;
 
-  // Roll over daily key cleanly if the app stays open past midnight.
   const currentKey = getTodayKey();
   if (currentKey !== state.todayKey) {
     state.todayKey = currentKey;
     state.checkedHabits = getCheckedHabits(currentKey);
     state.quranPages = getQuranPages(currentKey);
+    state.uzurMode = getUzurMode(currentKey);
+    state.hydration = getHydration(currentKey);
+    state.sadaqah = getSadaqah(currentKey);
+    state.muhasabahNote = getMuhasabah(currentKey);
     renderGregorianDate();
+    renderQuickModes();
     renderPhasePills();
     renderActivePhase();
     renderQuranTracker();
+    renderHydration();
+    renderSadaqah();
+    renderMuhasabah();
+    refreshDzikirDay();
     loadPrayerTimes({ forceRefresh: false });
     return;
   }
 
-  const cd = getCountdownState(state.prayerData.timings, new Date());
+  const now = new Date();
+  const cd = getCountdownState(state.prayerData.timings, now);
   el.countdownSubtitle.textContent = cd.targetSubtitle;
   el.countdownTimer.textContent = cd.formatted;
   el.targetName.textContent = cd.targetName;
   el.targetTime.textContent = cd.targetTimeStr;
+  maybeTriggerReminder(state.prayerData.timings, now);
 }
 
 function startCountdownTicker() {
-  if (state.countdownTimerId) {
-    window.clearInterval(state.countdownTimerId);
-  }
+  if (state.countdownTimerId) window.clearInterval(state.countdownTimerId);
   renderCountdownTick();
   state.countdownTimerId = window.setInterval(renderCountdownTick, 1000);
 }
 
-async function loadPrayerTimes({ forceRefresh = false } = {}) {
+function applyOffsetsToLoadedTimings() {
+  if (!state.rawTimings || !state.prayerData) return;
+  state.prayerData = {
+    ...state.prayerData,
+    timings: applyMinuteOffsets(state.rawTimings, state.prayerOffsets),
+  };
+  state.detectedPhaseId = detectActivePhaseId(state.prayerData.timings, new Date());
+  renderPrayerPills();
+  renderPhasePills();
+  renderActivePhase();
+  renderQuickDuaPreview();
+  startCountdownTicker();
+}
+
+async function loadPrayerTimes({ forceRefresh = false, coords = null } = {}) {
   renderLocationLabel();
   el.apiStatusNote.hidden = true;
 
-  const data = await fetchPrayerTimes(state.location.city, state.location.country, {
-    forceRefresh,
-  });
+  const data = coords
+    ? await fetchPrayerTimesByCoords(coords.lat, coords.lng, state.location.city)
+    : await fetchPrayerTimes(state.location.city, state.location.country, { forceRefresh });
 
-  state.prayerData = data;
+  state.rawTimings = data.timings;
+  state.prayerOffsets = getPrayerOffsets();
+  state.prayerData = {
+    ...data,
+    timings: applyMinuteOffsets(data.timings, state.prayerOffsets),
+  };
 
   const { hijri } = data;
   el.hijriDate.textContent = `${hijri.day} ${hijri.month} ${hijri.year} H`;
@@ -303,22 +418,73 @@ async function loadPrayerTimes({ forceRefresh = false } = {}) {
     el.apiStatusNote.hidden = true;
   }
 
-  state.detectedPhaseId = detectActivePhaseId(data.timings, new Date());
+  state.detectedPhaseId = detectActivePhaseId(state.prayerData.timings, new Date());
   state.activePhaseId = state.detectedPhaseId;
 
   renderPrayerPills();
   renderPhasePills();
   renderActivePhase();
+  renderQuickDuaPreview();
+  renderQuranTracker();
   startCountdownTicker();
+  syncToolkitLocation(coords);
+}
+
+/* ---- Quick Modes (Uzur / Haid & Low Energy) ---- */
+
+function renderQuickModes() {
+  el.uzurToggleBtn.classList.toggle('is-active', state.uzurMode);
+  el.uzurToggleBtn.setAttribute('aria-pressed', String(state.uzurMode));
+  el.uzurNoticeBanner.hidden = !state.uzurMode;
+
+  el.lowEnergyToggleBtn.classList.toggle('is-active', state.lowEnergyMode);
+  el.lowEnergyToggleBtn.setAttribute('aria-pressed', String(state.lowEnergyMode));
+}
+
+/* ---- Quick Personal Dua Preview ---- */
+
+function renderQuickDuaPreview() {
+  const duas = getTopPersonalDuas(3);
+  const showWindow = state.lastTenMode || state.detectedPhaseId === 'menjelang-berbuka';
+  if (!showWindow || duas.length === 0) {
+    el.quickDuaCard.hidden = true;
+    return;
+  }
+  el.quickDuaCard.hidden = false;
+  el.quickDuaList.innerHTML = '';
+  duas.forEach((d) => {
+    const li = document.createElement('li');
+    li.textContent = d.text;
+    el.quickDuaList.appendChild(li);
+  });
 }
 
 /* ---- Worship Cockpit ---- */
 
+function getVisibleHabitsForPhase(phase) {
+  const custom = getCustomHabits(phase.id);
+  if (state.uzurMode) {
+    return [...UZUR_HABITS, ...custom];
+  }
+  let base = phase.habits;
+  if (state.lowEnergyMode) {
+    const filtered = phase.habits.filter((h) => LOW_ENERGY_IDS.includes(h.id));
+    base = filtered.length > 0 ? filtered : phase.habits.slice(0, 2);
+  }
+  return [...base, ...custom];
+}
+
 function getTotalHabitStats() {
+  if (state.uzurMode) {
+    let total = UZUR_HABITS.length;
+    let done = UZUR_HABITS.filter((h) => state.checkedHabits[h.id]).length;
+    return { done, total };
+  }
   let total = 0;
   let done = 0;
   WORSHIP_PHASES.forEach((phase) => {
-    phase.habits.forEach((habit) => {
+    const habits = getVisibleHabitsForPhase(phase);
+    habits.forEach((habit) => {
       total += 1;
       if (state.checkedHabits[habit.id]) done += 1;
     });
@@ -336,9 +502,7 @@ function renderPhasePills() {
     btn.setAttribute('role', 'tab');
     const isActive = phase.id === state.activePhaseId;
     btn.setAttribute('aria-selected', String(isActive));
-    if (isActive) {
-      btn.classList.add('is-active');
-    }
+    if (isActive) btn.classList.add('is-active');
 
     if (phase.id === state.detectedPhaseId) {
       const dot = document.createElement('span');
@@ -385,31 +549,34 @@ function createCheckIcon() {
 }
 
 function renderActivePhase() {
-  const phase =
-    WORSHIP_PHASES.find((item) => item.id === state.activePhaseId) || WORSHIP_PHASES[0];
+  const phase = WORSHIP_PHASES.find((item) => item.id === state.activePhaseId) || WORSHIP_PHASES[0];
 
-  el.phaseTitle.textContent = phase.label;
+  el.phaseTitle.textContent = state.uzurMode ? `${phase.label} (Mode Uzur)` : phase.label;
   el.phaseTime.textContent =
-    phase.id === state.detectedPhaseId
-      ? `${phase.timeRange} · Fase sekarang`
-      : phase.timeRange;
+    phase.id === state.detectedPhaseId ? `${phase.timeRange} · Fase sekarang` : phase.timeRange;
   el.phaseArabic.textContent = phase.arabicCue;
-  el.phaseSubtitle.textContent = phase.subtitle;
+  el.phaseSubtitle.textContent = state.uzurMode
+    ? 'Tetap dekat dengan Allah melalui dzikir, menyimak Qur’an, doa, dan sedekah.'
+    : state.lowEnergyMode
+      ? 'Versi paling ringan agar tetap konsisten meski sedang lelah atau sibuk.'
+      : phase.subtitle;
 
   el.habitList.innerHTML = '';
+  const habits = getVisibleHabitsForPhase(phase);
 
-  phase.habits.forEach((habit) => {
+  habits.forEach((habit) => {
     const li = document.createElement('li');
     li.className = 'habit-item';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'habit-row-wrap';
 
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'habit-toggle';
     const isDone = Boolean(state.checkedHabits[habit.id]);
     btn.setAttribute('aria-pressed', String(isDone));
-    if (isDone) {
-      btn.classList.add('is-done');
-    }
+    if (isDone) btn.classList.add('is-done');
 
     const checkBox = document.createElement('span');
     checkBox.className = 'habit-check';
@@ -441,25 +608,37 @@ function renderActivePhase() {
     btn.addEventListener('click', () => {
       const nextChecked = !state.checkedHabits[habit.id];
       state.checkedHabits = setHabitChecked(habit.id, nextChecked, state.todayKey);
-      if (nextChecked) {
-        playChime();
-      } else {
-        playSwitch();
-      }
+      if (nextChecked) playChime();
+      else playSwitch();
       renderActivePhase();
       const { done, total } = getTotalHabitStats();
       el.overallProgressPill.textContent = `${done} / ${total} selesai`;
-      if (state.activeTab === 'peta') {
-        renderLanternGrid();
-      }
+      if (state.activeTab === 'peta') renderLanternGrid();
     });
 
-    li.appendChild(btn);
+    wrap.appendChild(btn);
+
+    if (habit.isCustom) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'habit-del-btn';
+      delBtn.setAttribute('aria-label', `Hapus ${habit.title}`);
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', () => {
+        deleteCustomHabit(phase.id, habit.id);
+        playSwitch();
+        renderPhasePills();
+        renderActivePhase();
+      });
+      wrap.appendChild(delBtn);
+    }
+
+    li.appendChild(wrap);
     el.habitList.appendChild(li);
   });
 }
 
-/* ---- Khatam Al-Qur'an Micro-Tracker ---- */
+/* ---- Khatam Al-Qur'an Micro-Tracker + Bookmark + Catch-up ---- */
 
 function renderTargetSelector() {
   el.targetSelector.innerHTML = '';
@@ -470,9 +649,7 @@ function renderTargetSelector() {
     btn.className = 'target-btn';
     const isActive = state.quranTarget.mode === target.id;
     btn.setAttribute('aria-pressed', String(isActive));
-    if (isActive) {
-      btn.classList.add('is-active');
-    }
+    if (isActive) btn.classList.add('is-active');
 
     const strong = document.createElement('strong');
     strong.textContent = target.label;
@@ -492,6 +669,7 @@ function renderTargetSelector() {
       } else {
         state.quranTarget = setQuranTarget(target.id, target.pagesPerDay);
       }
+      playSwitch();
       renderQuranTracker();
     });
 
@@ -501,8 +679,19 @@ function renderTargetSelector() {
   el.customTargetRow.hidden = state.quranTarget.mode !== 'custom';
 }
 
+function renderBookmark() {
+  const b = state.quranBookmark;
+  el.bookmarkSurahInput.value = b.surah;
+  el.bookmarkJuzInput.value = String(b.juz);
+  el.bookmarkPageInput.value = String(b.page);
+  el.bookmarkSummary.textContent = b.surah
+    ? `${b.surah} · Juz ${b.juz} · Hal. ${b.page}`
+    : `Juz ${b.juz} · Hal. ${b.page}`;
+}
+
 function renderQuranTracker() {
   renderTargetSelector();
+  renderBookmark();
 
   const targetPages = state.quranTarget.pagesPerDay;
   const pagesRead = state.quranPages;
@@ -519,8 +708,19 @@ function renderQuranTracker() {
     el.quranHint.textContent = 'Alhamdulillah, target tilawah hari ini tercapai!';
   } else {
     const perPrayer = Math.ceil(targetPages / 5);
-    el.quranHint.textContent = `Sisa ${remaining} halaman hari ini (±${perPrayer} hal per salat fardhu).`;
+    el.quranHint.textContent = `Sisa ${remaining} halaman hari ini (±${perPrayer} hal/salat). Minimum dose: 1 halaman tetap bermakna.`;
   }
+
+  // Smart catch-up calculation
+  const summary = getAllProgressSummary();
+  const hijriDay = Number(state.prayerData?.hijri?.day) || 1;
+  const daysLeft = Math.max(1, 30 - Math.min(29, hijriDay - 1));
+  const pagesLeftTotal = Math.max(0, QURAN_TOTAL_PAGES - summary.totalQuranPages);
+  const catchupPerDay = Math.ceil(pagesLeftTotal / daysLeft);
+  el.quranCatchupNote.textContent =
+    pagesLeftTotal === 0
+      ? 'MasyaAllah, 604 halaman telah tuntas tercatat!'
+      : `Estimasi khatam 1×: sisa ${pagesLeftTotal} hal ÷ ${daysLeft} hari ≈ ${catchupPerDay} hal/hari.`;
 
   el.subtractOnePageBtn.disabled = pagesRead <= 0;
 }
@@ -528,13 +728,64 @@ function renderQuranTracker() {
 function adjustQuranPages(delta) {
   const nextPages = Math.max(0, Math.min(QURAN_TOTAL_PAGES, state.quranPages + delta));
   state.quranPages = setQuranPages(nextPages, state.todayKey);
+  if (delta > 0) playSwitch();
   renderQuranTracker();
-  if (state.activeTab === 'peta') {
-    renderLanternGrid();
-  }
+  if (state.activeTab === 'peta') renderLanternGrid();
 }
 
-/* ---- Phase 2: Three-Tab Navigation ---- */
+/* ---- Hydration 2-4-2 ---- */
+
+function renderHydration() {
+  const labels = ['Buka 1', 'Buka 2', 'Mlm 1', 'Mlm 2', 'Mlm 3', 'Mlm 4', 'Sahur 1', 'Sahur 2'];
+  el.hydrationCountLabel.textContent = `${state.hydration} / 8 gelas`;
+  el.hydrationGrid.innerHTML = '';
+
+  labels.forEach((lbl, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'glass-btn';
+    const filled = idx < state.hydration;
+    if (filled) btn.classList.add('is-filled');
+    btn.setAttribute('aria-pressed', String(filled));
+    btn.innerHTML = `<span>💧</span><span>${lbl}</span>`;
+    btn.addEventListener('click', () => {
+      const next = filled && idx === state.hydration - 1 ? idx : idx + 1;
+      state.hydration = setHydration(next, state.todayKey);
+      if (next > idx) playSwitch();
+      if (next === 8) playChime();
+      renderHydration();
+    });
+    el.hydrationGrid.appendChild(btn);
+  });
+}
+
+/* ---- Sadaqah Jar ---- */
+
+function renderSadaqah() {
+  el.sadaqahNoteInput.value = state.sadaqah.note || '';
+  el.sadaqahAmountInput.value = state.sadaqah.amount > 0 ? String(state.sadaqah.amount) : '';
+  const recorded = state.sadaqah.count > 0 || state.sadaqah.amount > 0 || Boolean(state.sadaqah.note);
+  el.sadaqahStatus.textContent = recorded ? 'Tercatat ✓' : 'Belum dicatat';
+}
+
+/* ---- Muhasabah ---- */
+
+let muhasabahTimer = null;
+
+function renderMuhasabah() {
+  el.muhasabahInput.value = state.muhasabahNote;
+}
+
+function handleMuhasabahInput() {
+  state.muhasabahNote = setMuhasabah(el.muhasabahInput.value, state.todayKey);
+  el.muhasabahSaved.classList.add('is-visible');
+  if (muhasabahTimer) window.clearTimeout(muhasabahTimer);
+  muhasabahTimer = window.setTimeout(() => {
+    el.muhasabahSaved.classList.remove('is-visible');
+  }, 1400);
+}
+
+/* ---- 4-Tab Navigation ---- */
 
 function switchTab(tabId, { silent = false } = {}) {
   if (!el.tabPanels[tabId]) return;
@@ -555,181 +806,20 @@ function switchTab(tabId, { silent = false } = {}) {
   if (tabId !== 'dzikir') {
     stopArabicSpeech();
   }
-
   if (tabId === 'peta') {
     renderLanternGrid();
   }
-
-  if (!silent) {
-    playSwitch();
+  if (tabId === 'hari-ini') {
+    renderQuickDuaPreview();
   }
+  if (!silent) playSwitch();
 }
 
-/* ---- Phase 2: Muhasabah 1-Line Note ---- */
-
-let muhasabahTimer = null;
-
-function renderMuhasabah() {
-  el.muhasabahInput.value = state.muhasabahNote;
-}
-
-function handleMuhasabahInput() {
-  state.muhasabahNote = setMuhasabah(el.muhasabahInput.value, state.todayKey);
-  el.muhasabahSaved.classList.add('is-visible');
-  if (muhasabahTimer) window.clearTimeout(muhasabahTimer);
-  muhasabahTimer = window.setTimeout(() => {
-    el.muhasabahSaved.classList.remove('is-visible');
-  }, 1400);
-}
-
-/* ---- Phase 2: Dzikir & Tasbih ---- */
-
-function showSpeechNotice(message) {
-  if (!message) {
-    el.speechNotice.hidden = true;
-    el.speechNotice.textContent = '';
-    return;
-  }
-  el.speechNotice.textContent = message;
-  el.speechNotice.hidden = false;
-}
-
-function renderDzikirCards() {
-  el.dzikirList.innerHTML = '';
-
-  DZIKIR_CARDS.forEach((item) => {
-    const card = document.createElement('article');
-    card.className = 'dzikir-card';
-
-    const top = document.createElement('div');
-    top.className = 'dzikir-card-top';
-
-    const headingWrap = document.createElement('div');
-    const tag = document.createElement('span');
-    tag.className = 'dzikir-tag';
-    tag.textContent = item.tag;
-
-    const title = document.createElement('h3');
-    title.className = 'dzikir-title';
-    title.textContent = item.title;
-
-    headingWrap.append(tag, title);
-
-    const speakBtn = document.createElement('button');
-    speakBtn.type = 'button';
-    speakBtn.className = 'speak-btn';
-    speakBtn.setAttribute('aria-pressed', 'false');
-    speakBtn.setAttribute('aria-label', `Dengarkan ${item.title}`);
-
-    const speakLabel = document.createElement('span');
-    speakLabel.className = 'speak-label';
-    speakLabel.textContent = 'Dengarkan';
-    speakBtn.appendChild(speakLabel);
-
-    speakBtn.addEventListener('click', () => {
-      showSpeechNotice('');
-      const result = speakArabic(item.arabic, speakBtn, (errMsg) => {
-        showSpeechNotice(errMsg);
-      });
-      if (!result.ok && result.message) {
-        showSpeechNotice(result.message);
-      }
-    });
-
-    top.append(headingWrap, speakBtn);
-
-    const arabic = document.createElement('p');
-    arabic.className = 'dzikir-arabic';
-    arabic.setAttribute('lang', 'ar');
-    arabic.setAttribute('dir', 'rtl');
-    arabic.textContent = item.arabic;
-
-    const latin = document.createElement('p');
-    latin.className = 'dzikir-latin';
-    latin.textContent = item.latin;
-
-    const meaning = document.createElement('p');
-    meaning.className = 'dzikir-meaning';
-    meaning.textContent = item.meaning;
-
-    card.append(top, arabic, latin, meaning);
-    el.dzikirList.appendChild(card);
-  });
-}
-
-function renderTasbih() {
-  el.tasbihTargets.innerHTML = '';
-  TASBIH_TARGETS.forEach((target) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'target-btn';
-    const isActive = state.tasbih.target === target;
-    btn.setAttribute('aria-pressed', String(isActive));
-    if (isActive) btn.classList.add('is-active');
-
-    const strong = document.createElement('strong');
-    strong.textContent = `${target}×`;
-    btn.appendChild(strong);
-
-    btn.addEventListener('click', () => {
-      state.tasbih = setTasbihState(state.tasbih.count, target);
-      playSwitch();
-      renderTasbih();
-    });
-
-    el.tasbihTargets.appendChild(btn);
-  });
-
-  el.tasbihCount.textContent = String(state.tasbih.count);
-  el.tasbihGoal.textContent = String(state.tasbih.target);
-
-  const reached = state.tasbih.count > 0 && state.tasbih.count % state.tasbih.target === 0;
-  el.tasbihPad.classList.toggle('is-milestone', reached);
-  el.tasbihHint.textContent = reached
-    ? 'Alhamdulillah, putaran selesai!'
-    : 'Ketuk di sini';
-}
-
-function spawnTasbihRipple(event) {
-  const rect = el.tasbihPad.getBoundingClientRect();
-  const size = Math.max(rect.width, rect.height) * 0.45;
-  const ripple = document.createElement('span');
-  ripple.className = 'tasbih-ripple';
-  ripple.style.width = `${size}px`;
-  ripple.style.height = `${size}px`;
-
-  const x = event.clientX ? event.clientX - rect.left : rect.width / 2;
-  const y = event.clientY ? event.clientY - rect.top : rect.height / 2;
-  ripple.style.left = `${x - size / 2}px`;
-  ripple.style.top = `${y - size / 2}px`;
-
-  el.tasbihPad.appendChild(ripple);
-  window.setTimeout(() => ripple.remove(), 550);
-}
-
-function handleTasbihTap(event) {
-  const nextCount = state.tasbih.count + 1;
-  state.tasbih = setTasbihState(nextCount, state.tasbih.target);
-  spawnTasbihRipple(event);
-
-  const isMilestone =
-    nextCount === 33 ||
-    nextCount === 99 ||
-    nextCount === 100 ||
-    nextCount % state.tasbih.target === 0;
-
-  if (isMilestone) {
-    playChime();
-  } else {
-    playBeadClick();
-  }
-
-  renderTasbih();
-}
-
-/* ---- Phase 2: 30-Day Ramadhan Lantern Grid ---- */
+/* ---- 30-Day Ramadhan Lantern Grid ---- */
 
 function computeDayScore(dateKey, summary, totalHabitsCount) {
+  if (summary.uzurByDate?.[dateKey]) return 'uzur';
+
   const dayHabits = summary.habitsByDate[dateKey];
   const habitsDone = dayHabits && typeof dayHabits === 'object' ? Object.keys(dayHabits).length : 0;
   const quranDone = Number(summary.quranByDate[dateKey]) || 0;
@@ -746,11 +836,32 @@ function computeDayScore(dateKey, summary, totalHabitsCount) {
   return 3;
 }
 
-function renderLanternGrid() {
+function getSummaryCounts() {
   const summary = getAllProgressSummary();
   const { total: totalHabitsCount } = getTotalHabitStats();
+  const allKeys = new Set([
+    ...Object.keys(summary.habitsByDate),
+    ...Object.keys(summary.quranByDate),
+    ...Object.keys(summary.uzurByDate || {}),
+  ]);
+  let activeDays = 0;
+  let totalHabitsCompleted = 0;
 
-  // Build 30-day window ending today so today's lantern always lights up immediately.
+  Object.values(summary.habitsByDate).forEach((dayMap) => {
+    if (dayMap && typeof dayMap === 'object') {
+      totalHabitsCompleted += Object.keys(dayMap).length;
+    }
+  });
+  allKeys.forEach((key) => {
+    const score = computeDayScore(key, summary, totalHabitsCount);
+    if (score !== 0) activeDays += 1;
+  });
+
+  return { summary, totalHabitsCount, activeDays, totalHabitsCompleted };
+}
+
+function renderLanternGrid() {
+  const { summary, totalHabitsCount } = getSummaryCounts();
   const today = new Date();
   let activeDays = 0;
   el.lanternGrid.innerHTML = '';
@@ -758,6 +869,7 @@ function renderLanternGrid() {
   const allKeys = new Set([
     ...Object.keys(summary.habitsByDate),
     ...Object.keys(summary.quranByDate),
+    ...Object.keys(summary.uzurByDate || {}),
   ]);
   const sortedDates = Array.from(allKeys).sort();
   const firstKnownDate = sortedDates.length > 0 ? sortedDates[0] : state.todayKey;
@@ -769,16 +881,14 @@ function renderLanternGrid() {
     const d = new Date(validStart.getFullYear(), validStart.getMonth(), validStart.getDate() + i);
     const key = getTodayKey(d);
     const level = computeDayScore(key, summary, totalHabitsCount);
-    if (level > 0) activeDays += 1;
+    if (level !== 0) activeDays += 1;
 
-    const cell = document.createElement('div');
+    const cell = document.createElement('button');
+    cell.type = 'button';
     cell.className = `lantern-cell level-${level}`;
     cell.setAttribute('role', 'listitem');
     cell.setAttribute('title', `Hari ${i + 1} (${key})`);
-
-    if (key === state.todayKey) {
-      cell.classList.add('is-today');
-    }
+    if (key === state.todayKey) cell.classList.add('is-today');
 
     const icon = document.createElement('span');
     icon.className = 'lantern-icon';
@@ -788,6 +898,17 @@ function renderLanternGrid() {
     num.textContent = String(i + 1);
 
     cell.append(icon, num);
+    cell.addEventListener('click', () => {
+      const hCount = summary.habitsByDate[key] ? Object.keys(summary.habitsByDate[key]).length : 0;
+      const qCount = Number(summary.quranByDate[key]) || 0;
+      const isUzur = Boolean(summary.uzurByDate?.[key]);
+      el.lanternDayDetail.hidden = false;
+      el.lanternDayDetail.textContent = isUzur
+        ? `Hari ${i + 1} (${key}) · Mode Uzur / Haid (istirahat lembut) · ${qCount} hal Qur’an.`
+        : `Hari ${i + 1} (${key}) · ${hCount} amalan selesai · ${qCount} hal Qur’an.`;
+      playSwitch();
+    });
+
     el.lanternGrid.appendChild(cell);
   }
 
@@ -800,22 +921,48 @@ function renderLanternGrid() {
   el.lanternActiveCount.textContent = `${activeDays} hari terisi`;
   el.totalQuranPagesAll.textContent = String(summary.totalQuranPages);
   el.lanternTodayPct.textContent = `${Math.min(100, todayPct)}%`;
+  el.totalSadaqahDays.textContent = String(summary.totalSadaqahDays || 0);
 }
 
-/* ---- Location Modal ---- */
+/* ---- Share Card Studio ---- */
 
-function openLocationModal() {
-  el.cityInput.value = state.location.city;
-  el.countryInput.value = state.location.country;
-  el.locationModal.hidden = false;
-  window.setTimeout(() => el.cityInput.focus(), 20);
+function getShareOptions() {
+  const { summary, activeDays, totalHabitsCompleted } = getSummaryCounts();
+  const quote = DAILY_QUOTES[new Date().getDate() % DAILY_QUOTES.length];
+  return {
+    aspect: state.cardAspect,
+    cardType: state.cardType,
+    activeDays,
+    totalQuranPages: summary.totalQuranPages,
+    totalHabitsCompleted,
+    hijriLabel: el.hijriDate.textContent || 'Ramadhan 1448 H',
+    quoteText: quote.text,
+    quoteSource: quote.source,
+    senderName: el.eidSenderInput?.value || '',
+    isNightTheme: document.body.classList.contains('theme-night'),
+  };
 }
 
-function closeLocationModal() {
-  el.locationModal.hidden = true;
+function setCardType(type) {
+  state.cardType = type;
+  el.cardTypeBtns.forEach((btn) => {
+    const isActive = btn.dataset.cardType === type;
+    btn.classList.toggle('is-active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
+  });
+  el.eidSenderRow.hidden = type !== 'eid';
 }
 
-/* ---- Init ---- */
+function setCardAspect(aspect) {
+  state.cardAspect = aspect;
+  el.cardAspectBtns.forEach((btn) => {
+    const isActive = btn.dataset.cardAspect === aspect;
+    btn.classList.toggle('is-active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
+  });
+}
+
+/* ---- Event Wiring ---- */
 
 function bindEvents() {
   el.themeToggleBtn.addEventListener('click', toggleTheme);
@@ -823,88 +970,56 @@ function bindEvents() {
     const nextMuted = !state.audioMuted;
     applyMuteState(nextMuted);
     setAudioMuted(nextMuted);
-    if (!nextMuted) {
-      playSwitch();
-    }
+    if (!nextMuted) playSwitch();
   });
   el.lastTenToggleBtn.addEventListener('click', toggleLastTenMode);
+  el.openSettingsBtn.addEventListener('click', openSettingsModal);
+  el.locationChip.addEventListener('click', openSettingsModal);
 
   el.tabButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      switchTab(btn.dataset.tab);
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  el.uzurToggleBtn.addEventListener('click', () => {
+    state.uzurMode = setUzurMode(!state.uzurMode, state.todayKey);
+    syncQadhaWithUzur(state.todayKey, state.uzurMode);
+    refreshQadhaView();
+    renderQuickModes();
+    renderPhasePills();
+    renderActivePhase();
+    if (state.activeTab === 'peta') renderLanternGrid();
+    playSwitch();
+  });
+
+  el.lowEnergyToggleBtn.addEventListener('click', () => {
+    state.lowEnergyMode = setLowEnergyMode(!state.lowEnergyMode);
+    renderQuickModes();
+    renderPhasePills();
+    renderActivePhase();
+    playSwitch();
+  });
+
+  el.openAllDuasBtn.addEventListener('click', () => {
+    switchTab('dzikir');
+    openDzikirSubTab('doa');
+  });
+
+  el.addHabitForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = el.newHabitTitleInput.value.trim();
+    if (!title) return;
+    addCustomHabit(state.activePhaseId, {
+      title,
+      duration: el.newHabitDurationInput.value.trim() || '2 mnt',
     });
+    el.newHabitTitleInput.value = '';
+    el.newHabitDurationInput.value = '';
+    playChime();
+    renderPhasePills();
+    renderActivePhase();
   });
 
   el.muhasabahInput.addEventListener('input', handleMuhasabahInput);
-
-  el.tasbihPad.addEventListener('click', handleTasbihTap);
-  el.tasbihResetBtn.addEventListener('click', () => {
-    state.tasbih = setTasbihState(0, state.tasbih.target);
-    playSwitch();
-    renderTasbih();
-  });
-
-  if (el.downloadShareCardBtn) {
-    el.downloadShareCardBtn.addEventListener('click', () => {
-      const summary = getAllProgressSummary();
-      const { total: totalHabitsCount } = getTotalHabitStats();
-      const allKeys = new Set([
-        ...Object.keys(summary.habitsByDate),
-        ...Object.keys(summary.quranByDate),
-      ]);
-      let activeDays = 0;
-      let totalHabitsCompleted = 0;
-
-      Object.values(summary.habitsByDate).forEach((dayMap) => {
-        if (dayMap && typeof dayMap === 'object') {
-          totalHabitsCompleted += Object.keys(dayMap).length;
-        }
-      });
-
-      allKeys.forEach((key) => {
-        if (computeDayScore(key, summary, totalHabitsCount) > 0) {
-          activeDays += 1;
-        }
-      });
-
-      playChime();
-      downloadProgressCard({
-        activeDays,
-        totalQuranPages: summary.totalQuranPages,
-        totalHabitsCompleted,
-        hijriLabel: el.hijriDate.textContent || 'Ramadhan 1448 H',
-        isNightTheme: document.body.classList.contains('theme-night'),
-      });
-    });
-  }
-
-  el.openLocationBtn.addEventListener('click', openLocationModal);
-  el.locationChip.addEventListener('click', openLocationModal);
-  el.closeLocationBtn.addEventListener('click', closeLocationModal);
-  el.cancelLocationBtn.addEventListener('click', closeLocationModal);
-
-  el.locationModal.addEventListener('click', (event) => {
-    if (event.target === el.locationModal) {
-      closeLocationModal();
-    }
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !el.locationModal.hidden) {
-      closeLocationModal();
-    }
-  });
-
-  el.locationForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const city = el.cityInput.value.trim();
-    const country = el.countryInput.value.trim();
-    if (!city || !country) return;
-
-    state.location = setLocation(city, country);
-    closeLocationModal();
-    await loadPrayerTimes({ forceRefresh: true });
-  });
 
   el.addFourPagesBtn.addEventListener('click', () => adjustQuranPages(4));
   el.addOnePageBtn.addEventListener('click', () => adjustQuranPages(1));
@@ -914,8 +1029,72 @@ function bindEvents() {
     const val = Number(el.customPagesInput.value);
     if (!Number.isFinite(val) || val < 1) return;
     state.quranTarget = setQuranTarget('custom', Math.min(QURAN_TOTAL_PAGES, val));
+    playSwitch();
     renderQuranTracker();
   });
+
+  el.saveBookmarkBtn.addEventListener('click', () => {
+    state.quranBookmark = setQuranBookmark({
+      surah: el.bookmarkSurahInput.value,
+      juz: el.bookmarkJuzInput.value,
+      page: el.bookmarkPageInput.value,
+    });
+    playChime();
+    renderBookmark();
+  });
+
+  el.saveSadaqahBtn.addEventListener('click', () => {
+    const note = el.sadaqahNoteInput.value.trim();
+    const amount = Number(el.sadaqahAmountInput.value) || 0;
+    state.sadaqah = setSadaqah(
+      { count: state.sadaqah.count + 1, amount, note },
+      state.todayKey
+    );
+    playChime();
+    renderSadaqah();
+    if (state.activeTab === 'peta') renderLanternGrid();
+  });
+
+  el.randomKindnessBtn.addEventListener('click', () => {
+    const idea = SADAQAH_IDEAS[Math.floor(Math.random() * SADAQAH_IDEAS.length)];
+    el.kindnessIdeaText.textContent = idea;
+    el.sadaqahNoteInput.value = idea;
+    playSwitch();
+  });
+
+  el.cardTypeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setCardType(btn.dataset.cardType);
+      playSwitch();
+    });
+  });
+
+  el.cardAspectBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setCardAspect(btn.dataset.cardAspect);
+      playSwitch();
+    });
+  });
+
+  el.downloadShareCardBtn.addEventListener('click', () => {
+    playChime();
+    downloadProgressCard(getShareOptions());
+  });
+
+  el.shareNativeCardBtn.addEventListener('click', async () => {
+    playChime();
+    await shareOrDownloadCard(getShareOptions(), { preferShare: true });
+  });
+}
+
+function registerServiceWorker() {
+  if (
+    typeof window !== 'undefined' &&
+    'serviceWorker' in navigator &&
+    (window.location.protocol === 'https:' || window.location.protocol === 'http:')
+  ) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 }
 
 function init() {
@@ -925,23 +1104,46 @@ function init() {
   } else {
     applyTheme(getTheme());
   }
+
   renderLastTenMode();
   renderGregorianDate();
   renderLocationLabel();
+  renderQuickModes();
 
   state.detectedPhaseId = detectActivePhaseId(null, new Date());
   state.activePhaseId = state.detectedPhaseId;
 
+  initDzikirView({ onDuaUpdated: renderQuickDuaPreview });
+  initToolkit({
+    fallbackTimingsGetter: () => state.prayerData?.timings || null,
+    onRequestEidShare: () => {
+      setCardType('eid');
+      switchTab('peta');
+    },
+  });
+  initSettingsModal({
+    onLocationChanged: async (nextLoc, coords) => {
+      state.location = nextLoc;
+      await loadPrayerTimes({ forceRefresh: true, coords });
+    },
+    onOffsetsChanged: (nextOffsets) => {
+      state.prayerOffsets = nextOffsets;
+      applyOffsetsToLoadedTimings();
+    },
+  });
+
   renderPhasePills();
   renderActivePhase();
+  renderQuickDuaPreview();
   renderQuranTracker();
+  renderHydration();
+  renderSadaqah();
   renderMuhasabah();
-  renderDzikirCards();
-  renderTasbih();
   renderLanternGrid();
   switchTab('hari-ini', { silent: true });
   bindEvents();
   loadPrayerTimes({ forceRefresh: false });
+  registerServiceWorker();
 }
 
 init();

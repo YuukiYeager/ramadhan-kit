@@ -34,6 +34,29 @@ export function isMuted() {
 }
 
 /**
+ * Tactile haptic feedback (Android/supported browsers). Works even when muted.
+ */
+export function vibrateTap() {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(12);
+    }
+  } catch {
+    // Ignore unsupported vibrate errors.
+  }
+}
+
+export function vibrateMilestone() {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate([25, 40, 25]);
+    }
+  } catch {
+    // Ignore unsupported vibrate errors.
+  }
+}
+
+/**
  * Soft, tactile wooden bead tap sound for tasbih.
  */
 export function playBeadClick() {

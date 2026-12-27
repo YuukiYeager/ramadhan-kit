@@ -4,7 +4,13 @@
  */
 
 import { FALLBACK_PRAYER_DATA } from './data.js';
-import { getTodayKey, getCachedPrayerData, setCachedPrayerData } from './storage.js';
+import {
+  getTodayKey,
+  getCachedPrayerData,
+  setCachedPrayerData,
+  getCachedImsakiyah,
+  setCachedImsakiyah,
+} from './storage.js';
 
 function cleanTimeString(raw) {
   if (typeof raw !== 'string') return '00:00';
@@ -199,4 +205,107 @@ export function detectActivePhaseId(timings, now = new Date()) {
     return 'menjelang-berbuka';
   }
   return 'malam-tarawih';
+}
+
+/**
+ * Shift HH:MM prayer timings by per-prayer minute offsets (-5..+5).
+ */
+export function applyMinuteOffsets(timings, offsets = {}) {
+  const shift = (hhmm, delta) => {
+    const [h, m] = cleanTimeString(hhmm).split(':').map(Number);
+    const total = (h * 60 + m + (Number(delta) || 0) + 1440) % 1440;
+    const nh = String(Math.floor(total / 60)).padStart(2, '0');
+    const nm = String(total % 60).padStart(2, '0');
+    return `${nh}:${nm}`;
+  };
+
+  return {
+    Imsak: shift(timings.Imsak, offsets.Imsak ?? offsets.Fajr ?? 0),
+    Fajr: shift(timings.Fajr, offsets.Fajr || 0),
+    Sunrise: cleanTimeString(timings.Sunrise),
+    Dhuhr: shift(timings.Dhuhr, offsets.Dhuhr || 0),
+    Asr: shift(timings.Asr, offsets.Asr || 0),
+    Maghrib: shift(timings.Maghrib, offsets.Maghrib || 0),
+    Isha: shift(timings.Isha, offsets.Isha || 0),
+  };
+}
+
+/**
+ * Fetch today's prayer timings using GPS coordinates.
+ */
+export async function fetchPrayerTimesByCoords(lat, lng, cityLabel = 'Lokasi GPS') {
+  const endpoint = `https://api.aladhan.com/v1/timings?latitude=${encodeURIComponent(
+    lat
+  )}&longitude=${encodeURIComponent(lng)}&method=20`;
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+    const response = await fetch(endpoint, { signal: controller.signal });
+    window.clearTimeout(timeoutId);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const json = await response.json();
+    const apiData = json?.data;
+    if (!apiData?.timings) throw new Error('Malformed timings');
+
+    const normalized = {
+      timings: normalizeTimings(apiData.timings),
+      hijri: {
+        day: apiData.date?.hijri?.day || FALLBACK_PRAYER_DATA.hijri.day,
+        month: apiData.date?.hijri?.month?.en || FALLBACK_PRAYER_DATA.hijri.month,
+        year: apiData.date?.hijri?.year || FALLBACK_PRAYER_DATA.hijri.year,
+        weekday: apiData.date?.hijri?.weekday?.en || '',
+      },
+      isFallback: false,
+      fetchedAt: Date.now(),
+    };
+    setCachedPrayerData(getTodayKey(), cityLabel, 'Indonesia', normalized);
+    return { ...normalized, source: 'live' };
+  } catch {
+    return { ...FALLBACK_PRAYER_DATA, source: 'fallback' };
+  }
+}
+
+/**
+ * Fetch 30-day Imsakiyah monthly calendar with localStorage cache & fallback.
+ */
+export async function fetchMonthlyImsakiyah(city, country, year, month, fallbackTimings = null) {
+  const cached = getCachedImsakiyah(year, month, city, country);
+  if (cached) {
+    return { rows: cached, source: 'cache' };
+  }
+
+  const endpoint = `https://api.aladhan.com/v1/calendarByCity/${year}/${month}?city=${encodeURIComponent(
+    city
+  )}&country=${encodeURIComponent(country)}&method=20`;
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 9000);
+    const response = await fetch(endpoint, { signal: controller.signal });
+    window.clearTimeout(timeoutId);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const json = await response.json();
+    const list = Array.isArray(json?.data) ? json.data : null;
+    if (!list || list.length === 0) throw new Error('Empty calendar');
+
+    const rows = list.slice(0, 31).map((item, idx) => ({
+      day: idx + 1,
+      readable: item.date?.gregorian?.date || `${String(idx + 1).padStart(2, '0')}-${String(month).padStart(2, '0')}-${year}`,
+      hijriDay: item.date?.hijri?.day || String(idx + 1),
+      timings: normalizeTimings(item.timings),
+    }));
+
+    setCachedImsakiyah(year, month, city, country, rows);
+    return { rows, source: 'live' };
+  } catch {
+    const base = fallbackTimings || FALLBACK_PRAYER_DATA.timings;
+    const rows = Array.from({ length: 30 }, (_, idx) => ({
+      day: idx + 1,
+      readable: `${String(idx + 1).padStart(2, '0')}-${String(month).padStart(2, '0')}-${year}`,
+      hijriDay: String(idx + 1),
+      timings: { ...base },
+    }));
+    return { rows, source: 'fallback' };
+  }
 }
