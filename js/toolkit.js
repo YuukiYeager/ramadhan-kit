@@ -24,6 +24,14 @@ const KAABA = { lat: 21.4225, lng: 39.8262 };
 
 let initialized = false;
 let activeSubTab = 'zakat';
+try {
+  const savedTool = window.localStorage.getItem('rk_tool_subtab_v1');
+  if (['zakat', 'imsakiyah', 'qibla', 'qadha', 'lebaran'].includes(savedTool)) {
+    activeSubTab = savedTool;
+  }
+} catch {
+  // Ignore storage errors.
+}
 let currentCoords = null;
 let qiblaBearing = 295;
 let orientationBound = false;
@@ -409,6 +417,11 @@ export function initToolkit({ fallbackTimingsGetter, onRequestEidShare } = {}) {
     el.subTabButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         activeSubTab = btn.dataset.toolTab;
+        try {
+          window.localStorage.setItem('rk_tool_subtab_v1', activeSubTab);
+        } catch {
+          // Ignore storage errors.
+        }
         playSwitch();
         renderSubTabs();
       });

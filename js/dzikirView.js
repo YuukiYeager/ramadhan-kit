@@ -35,6 +35,12 @@ import {
 let initialized = false;
 let tasbih = getTasbihState();
 let activeSubTab = 'tasbih';
+try {
+  const savedSub = window.localStorage.getItem('rk_dzikir_subtab_v1');
+  if (['tasbih', 'dzikir', 'doa'].includes(savedSub)) activeSubTab = savedSub;
+} catch {
+  // Ignore storage errors.
+}
 let dzikirCategory = 'all';
 let selectedPresetId = TASBIH_PRESETS[0].id;
 let sequenceMode = false;
@@ -535,6 +541,11 @@ export function initDzikirView({ onDuaUpdated = null } = {}) {
     el.subTabButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         activeSubTab = btn.dataset.dzikirTab;
+        try {
+          window.localStorage.setItem('rk_dzikir_subtab_v1', activeSubTab);
+        } catch {
+          // Ignore storage errors.
+        }
         playSwitch();
         renderSubTabs();
       });

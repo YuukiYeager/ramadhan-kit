@@ -813,6 +813,11 @@ function switchTab(tabId, { silent = false } = {}) {
     renderQuickDuaPreview();
   }
   if (!silent) playSwitch();
+  try {
+    window.localStorage.setItem('rk_active_tab_v1', tabId);
+  } catch {
+    // Ignore storage errors.
+  }
 }
 
 /* ---- 30-Day Ramadhan Lantern Grid ---- */
@@ -1140,7 +1145,14 @@ function init() {
   renderSadaqah();
   renderMuhasabah();
   renderLanternGrid();
-  switchTab('hari-ini', { silent: true });
+  let savedTab = 'hari-ini';
+  try {
+    const rawTab = window.localStorage.getItem('rk_active_tab_v1');
+    if (rawTab && el.tabPanels[rawTab]) savedTab = rawTab;
+  } catch {
+    // Ignore storage errors.
+  }
+  switchTab(savedTab, { silent: true });
   bindEvents();
   loadPrayerTimes({ forceRefresh: false });
   registerServiceWorker();

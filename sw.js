@@ -3,7 +3,7 @@
  * Cache-first for local app shell, network-first with cache fallback for external requests.
  */
 
-const CACHE_NAME = 'ramadhan-kit-v4';
+const CACHE_NAME = 'ramadhan-kit-v5';
 const APP_SHELL = [
   './',
   './index.html',
