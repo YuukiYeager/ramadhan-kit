@@ -565,9 +565,17 @@ export function initDzikirView({ onDuaUpdated = null } = {}) {
     }
 
     if (el.closeFocusTasbihBtn && el.focusOverlay) {
-      el.closeFocusTasbihBtn.addEventListener('click', () => {
+      el.closeFocusTasbihBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         el.focusOverlay.hidden = true;
         playSwitch();
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !el.focusOverlay.hidden) {
+          el.focusOverlay.hidden = true;
+          playSwitch();
+        }
       });
     }
 
