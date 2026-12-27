@@ -76,6 +76,10 @@ body.theme-night {
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }
@@ -1516,11 +1520,6 @@ body.theme-night .tasbih-ripple {
     width: 44px;
     height: 44px;
   }
-}
-
-/* Ensure HTML hidden attribute always overrides flex/grid display rules */
-[hidden] {
-  display: none !important;
 }
 
 /* Final polish: prevent horizontal overflow & full-width share button */
